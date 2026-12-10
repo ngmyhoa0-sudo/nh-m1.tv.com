@@ -174,3 +174,6 @@ main.container { padding-top: 3rem !important; padding-bottom: 3rem !important; 
 .footer-contact { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 24px; margin-bottom: 14px; font-size: .9rem; color: #cbbda5; }
 
 .d-contents { display: contents; }
+/* Các cột nằm trong khung display:contents không khớp selector ".row > *" của Bootstrap,
+   nên phải tự thêm lề khoảng cách để thẳng hàng với các thẻ viết sẵn. */
+.row > .d-contents > * { flex-shrink: 0; max-width: 100%; padding-right: calc(var(--bs-gutter-x) * .5); padding-left: calc(var(--bs-gutter-x) * .5); margin-top: var(--bs-gutter-y); }
