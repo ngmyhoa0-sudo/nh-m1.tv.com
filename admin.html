@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Duyệt bài – Quản trị</title>
+  <link href="vendor/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header"><h1>QUẢN TRỊ – DUYỆT BÀI</h1><p>Kiểm duyệt bài viết và xử lý báo cáo</p></header>
+  <nav id="mainNav" class="navbar navbar-expand-md navbar-dark site-nav"></nav>
+
+  <main>
+
+  <div class="container py-3">
+    <ul class="nav nav-pills mb-3 flex-nowrap overflow-auto" id="tabs">
+      <li class="nav-item"><button class="nav-link active text-nowrap" data-t="pending">Chờ duyệt <span class="badge bg-danger" id="n_pending">0</span></button></li>
+      <li class="nav-item"><button class="nav-link text-nowrap" data-t="approved">Đã đăng <span class="badge bg-success" id="n_approved">0</span></button></li>
+      <li class="nav-item"><button class="nav-link text-nowrap" data-t="rejected">Từ chối / Ẩn <span class="badge bg-secondary" id="n_rejected">0</span></button></li>
+      <li class="nav-item"><button class="nav-link text-nowrap" data-t="reports">Báo cáo <span class="badge bg-warning text-dark" id="n_reports">0</span></button></li>
+      <li class="nav-item"><button class="nav-link text-nowrap" data-t="contacts">Liên hệ <span class="badge bg-info text-dark" id="n_contacts">0</span></button></li>
+    </ul>
+
+    <div id="list"></div>
+
+    <div class="text-end mt-4"><button id="btnReset" class="btn btn-sm btn-outline-danger">Đặt lại dữ liệu mẫu</button></div>
+  </div>
+
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-links">
+      <a href="index.html">Trang chủ</a>
+      <a href="contact.html">Liên hệ &amp; Quảng cáo</a>
+      <a href="login.html">Đăng nhập</a>
+    </div>
+    <p class="mb-0">© 2026 – Website Du lịch Việt Nam</p>
+  </footer>
+
+  <!-- Chi tiết bài -->
+  <div class="modal fade" id="viewModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title" id="vTitle"></h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body" id="vBody"></div>
+        <div class="modal-footer" id="vFoot"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Từ chối -->
+  <div class="modal fade" id="rejModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <form class="modal-content" id="rejForm">
+        <div class="modal-header"><h5 class="modal-title">Từ chối bài viết</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+          <label class="form-label">Lý do (người đăng sẽ thấy)</label>
+          <select id="rejPreset" class="form-select mb-2"></select>
+          <textarea id="rejNote" class="form-control" rows="2" maxlength="200" placeholder="Ghi chú thêm (tùy chọn)"></textarea>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Hủy</button><button class="btn btn-danger">Từ chối</button></div>
+      </form>
+    </div>
+  </div>
+
+  <script src="vendor/bootstrap.bundle.min.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/moderation.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

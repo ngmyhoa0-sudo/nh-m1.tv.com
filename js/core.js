@@ -1,0 +1,330 @@
+/* =====================================================================
+   core.js — cấu hình, dữ liệu tỉnh/thành, IndexedDB, đăng nhập, tiện ích
+   Dùng chung cho mọi trang.
+   ===================================================================== */
+
+/* ---------- 1. CẤU HÌNH (muốn đổi luật thì sửa ở đây) ---------- */
+const CFG = {
+  limits: {
+    imgMin: 1, imgMax: 20, imgMaxMB: 5, imgMinPx: 300,
+    titleMin: 10, titleMax: 120,
+    summaryMax: 300,
+    contentMin: 100, contentMax: 5000,
+    tagsMax: 10, tagLen: 30,
+  },
+  dupThreshold: 0.8,   // nội dung trùng > 80% thì cảnh báo mức cao
+  reportAlert: 3,      // bài bị báo cáo từ 3 lần trở lên sẽ được đánh dấu
+  hotFires: 5,         // đủ 5 lượt 🔥 thì tự lên mục "Nổi bật"
+  autoReject: false,   // true = bài dính lỗi mức cao bị từ chối tự động (sau khi đã gửi)
+  blockCodes: ["duplicate"], // lỗi bị CHẶN ngay lúc người dùng bấm gửi. Có thể thêm "keyword", "link", "phone"
+  pageSize: 6,
+};
+
+const CATS = {
+  homestay: { label: "Homestay",          icon: "🏡" },
+  food:     { label: "Ăn uống",           icon: "🍜" },
+  fun:      { label: "Giải trí",          icon: "🎡" },
+  culture:  { label: "Văn hóa – Di tích", icon: "🏛️" },
+};
+
+const PRICES = [
+  { k: "all",       label: "Mọi mức giá" },
+  { k: "0-200",     label: "Dưới 200.000đ",          min: 0,       max: 200000 },
+  { k: "200-500",   label: "200.000đ – 500.000đ",    min: 200000,  max: 500000 },
+  { k: "500-1000",  label: "500.000đ – 1.000.000đ",  min: 500000,  max: 1000000 },
+  { k: "1000-2000", label: "1.000.000đ – 2.000.000đ", min: 1000000, max: 2000000 },
+  { k: "2000+",     label: "Trên 2.000.000đ",        min: 2000000, max: null },
+];
+
+const REPORT_REASONS = [
+  "Tin rác / quảng cáo", "Thông tin sai sự thật", "Nội dung tục tĩu, xúc phạm",
+  "Nội dung nhạy cảm / người lớn", "Bài trùng lặp", "Link lạ / lừa đảo", "Khác",
+];
+
+/* ---------- 2. TỈNH / THÀNH ----------
+   Địa chỉ MỚI: 34 tỉnh/thành (từ 1/7/2025). Mỗi mục ghi các tỉnh CŨ được sáp nhập vào.
+   Địa chỉ CŨ: 63 tỉnh/thành, suy ra từ danh sách trên. */
+const PROV_NEW = [
+  { name: "Hà Nội",        old: ["Hà Nội"] },
+  { name: "Huế",           old: ["Thừa Thiên Huế"] },
+  { name: "Hải Phòng",     old: ["Hải Phòng", "Hải Dương"] },
+  { name: "Đà Nẵng",       old: ["Đà Nẵng", "Quảng Nam"] },
+  { name: "TP. Hồ Chí Minh", old: ["TP. Hồ Chí Minh", "Bình Dương", "Bà Rịa - Vũng Tàu"] },
+  { name: "Cần Thơ",       old: ["Cần Thơ", "Sóc Trăng", "Hậu Giang"] },
+  { name: "Tuyên Quang",   old: ["Tuyên Quang", "Hà Giang"] },
+  { name: "Lào Cai",       old: ["Lào Cai", "Yên Bái"] },
+  { name: "Thái Nguyên",   old: ["Thái Nguyên", "Bắc Kạn"] },
+  { name: "Phú Thọ",       old: ["Phú Thọ", "Vĩnh Phúc", "Hòa Bình"] },
+  { name: "Bắc Ninh",      old: ["Bắc Ninh", "Bắc Giang"] },
+  { name: "Hưng Yên",      old: ["Hưng Yên", "Thái Bình"] },
+  { name: "Ninh Bình",     old: ["Ninh Bình", "Hà Nam", "Nam Định"] },
+  { name: "Quảng Ninh",    old: ["Quảng Ninh"] },
+  { name: "Thanh Hóa",     old: ["Thanh Hóa"] },
+  { name: "Nghệ An",       old: ["Nghệ An"] },
+  { name: "Hà Tĩnh",       old: ["Hà Tĩnh"] },
+  { name: "Quảng Trị",     old: ["Quảng Trị", "Quảng Bình"] },
+  { name: "Khánh Hòa",     old: ["Khánh Hòa", "Ninh Thuận"] },
+  { name: "Gia Lai",       old: ["Gia Lai", "Bình Định"] },
+  { name: "Quảng Ngãi",    old: ["Quảng Ngãi", "Kon Tum"] },
+  { name: "Đắk Lắk",       old: ["Đắk Lắk", "Phú Yên"] },
+  { name: "Lâm Đồng",      old: ["Lâm Đồng", "Đắk Nông", "Bình Thuận"] },
+  { name: "Đồng Nai",      old: ["Đồng Nai", "Bình Phước"] },
+  { name: "Tây Ninh",      old: ["Tây Ninh", "Long An"] },
+  { name: "Đồng Tháp",     old: ["Đồng Tháp", "Tiền Giang"] },
+  { name: "Vĩnh Long",     old: ["Vĩnh Long", "Bến Tre", "Trà Vinh"] },
+  { name: "An Giang",      old: ["An Giang", "Kiên Giang"] },
+  { name: "Cà Mau",        old: ["Cà Mau", "Bạc Liêu"] },
+  { name: "Lạng Sơn",      old: ["Lạng Sơn"] },
+  { name: "Cao Bằng",      old: ["Cao Bằng"] },
+  { name: "Điện Biên",     old: ["Điện Biên"] },
+  { name: "Lai Châu",      old: ["Lai Châu"] },
+  { name: "Sơn La",        old: ["Sơn La"] },
+];
+const PROV_OLD = PROV_NEW.flatMap((p) => p.old).sort((a, b) => a.localeCompare(b, "vi"));
+const newOf = (oldName) => (PROV_NEW.find((p) => p.old.includes(oldName)) || {}).name || "";
+
+/** Đổ danh sách tỉnh vào <select> theo kiểu địa chỉ (giống chọn địa chỉ Shopee: chọn Tỉnh → nhập địa phương) */
+function fillProvinces(select, mode, firstLabel) {
+  const list = mode === "old" ? PROV_OLD : PROV_NEW.map((p) => p.name);
+  select.innerHTML = `<option value="">${esc(firstLabel || "-- Chọn tỉnh/thành --")}</option>` +
+    list.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join("");
+}
+
+/* ---------- 3. TIỆN ÍCH ---------- */
+/* Giao diện sáng/tối: áp dụng ngay khi tải trang */
+try { const t = localStorage.getItem("tw_theme"); if (t) document.documentElement.setAttribute("data-bs-theme", t); } catch (e) { /* bỏ qua */ }
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const fmtDate = (t) => new Date(t).toLocaleString("vi-VN");
+const money = (n) => (n == null || n === "" ? "Chưa rõ" : Number(n).toLocaleString("vi-VN") + "đ");
+/** Bỏ dấu + chữ thường: "Đà Lạt" -> "da lat" */
+const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d");
+
+function toast(msg, type = "success") {
+  let box = $("#toastBox");
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "toastBox";
+    box.className = "toast-container position-fixed bottom-0 start-50 translate-middle-x p-3";
+    box.style.zIndex = 3000;
+    document.body.appendChild(box);
+  }
+  const el = document.createElement("div");
+  el.className = `toast align-items-center text-bg-${type} border-0`;
+  el.setAttribute("role", "status");
+  el.innerHTML = `<div class="d-flex"><div class="toast-body">${esc(msg)}</div><button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button></div>`;
+  box.appendChild(el);
+  el.addEventListener("hidden.bs.toast", () => el.remove());
+  new bootstrap.Toast(el, { delay: 3800 }).show();
+}
+
+/** Gợi ý "địa phương" theo tỉnh: lấy từ các bài đã đăng (cấp 3 phụ thuộc cấp 2) */
+async function fillLocalList(listEl, provNew) {
+  const posts = await DB.all("posts");
+  const set = new Set(posts.filter((p) => p.status === "approved" && p.local && (!provNew || p.provNew === provNew)).map((p) => p.local));
+  listEl.innerHTML = [...set].sort((a, b) => a.localeCompare(b, "vi")).map((x) => `<option value="${esc(x)}">`).join("");
+}
+
+/* ---------- 4. KHO DỮ LIỆU: IndexedDB (chứa được nhiều ảnh, không bị giới hạn 5MB như localStorage) ---------- */
+const DB = (() => {
+  let dbp;
+  function open() {
+    if (!dbp) {
+      dbp = new Promise((res, rej) => {
+        const r = indexedDB.open("travelweb", 2);
+        r.onupgradeneeded = () => ["users", "posts", "reports", "messages"].forEach((s) => { if (!r.result.objectStoreNames.contains(s)) r.result.createObjectStore(s, { keyPath: "id" }); });
+        r.onsuccess = () => res(r.result);
+        r.onerror = () => rej(r.error);
+      });
+    }
+    return dbp;
+  }
+  async function tx(store, mode, fn) {
+    const d = await open();
+    return new Promise((res, rej) => {
+      const t = d.transaction(store, mode);
+      const r = fn(t.objectStore(store));
+      t.oncomplete = () => res(r && r.result);
+      t.onerror = t.onabort = () => rej(t.error);
+    });
+  }
+  return {
+    all: (s) => tx(s, "readonly", (o) => o.getAll()),
+    get: (s, id) => tx(s, "readonly", (o) => o.get(id)),
+    put: (s, v) => tx(s, "readwrite", (o) => o.put(v)),
+    del: (s, id) => tx(s, "readwrite", (o) => o.delete(id)),
+    clear: (s) => tx(s, "readwrite", (o) => o.clear()),
+  };
+})();
+
+/* Báo cho các tab khác (VD: trang chủ) biết dữ liệu vừa đổi */
+const bus = "BroadcastChannel" in window ? new BroadcastChannel("travelweb") : null;
+const notifyChange = () => bus && bus.postMessage("changed");
+
+/* ---------- 5. ĐĂNG NHẬP: 3 bên = Khách (chưa đăng nhập) / Người dùng / Quản trị viên ---------- */
+const Auth = {
+  key: "tw_session",
+  current() { try { return JSON.parse(localStorage.getItem(this.key) || "null"); } catch (e) { return null; } },
+  set(u) { localStorage.setItem(this.key, JSON.stringify({ id: u.id, username: u.username, name: u.name, role: u.role })); },
+  logout() { localStorage.removeItem(this.key); },
+  async hash(pw) {
+    if (window.crypto && crypto.subtle) {
+      const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("tw:" + pw));
+      return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
+    }
+    let h = 5381; for (const c of pw) h = ((h << 5) + h + c.charCodeAt(0)) | 0; return "x" + h;
+  },
+  async register({ username, name, password }) {
+    username = username.trim().toLowerCase();
+    const users = await DB.all("users");
+    if (users.some((u) => u.username === username)) throw new Error("Tên đăng nhập đã tồn tại.");
+    const u = { id: uid(), username, name: name.trim(), role: "user", pass: await this.hash(password), createdAt: Date.now() };
+    await DB.put("users", u);
+    this.set(u);
+    return u;
+  },
+  async login(username, password) {
+    const users = await DB.all("users");
+    const u = users.find((x) => x.username === username.trim().toLowerCase());
+    if (!u || u.pass !== (await this.hash(password))) throw new Error("Sai tên đăng nhập hoặc mật khẩu.");
+    this.set(u);
+    return u;
+  },
+  /** Bắt buộc đăng nhập (và đúng vai trò), nếu không thì chuyển sang trang đăng nhập */
+  require(role) {
+    const s = this.current();
+    if (!s || (role && s.role !== role)) {
+      location.href = "login.html?next=" + encodeURIComponent(location.pathname.split("/").pop() || "index.html") + (s ? "&denied=1" : "");
+      return null;
+    }
+    return s;
+  },
+};
+
+/** Mã định danh người báo cáo (người dùng hoặc khách) để chặn báo cáo lặp */
+function reporterId() {
+  const s = Auth.current();
+  if (s) return s.id;
+  let g = localStorage.getItem("tw_guest");
+  if (!g) { g = "guest-" + uid(); localStorage.setItem("tw_guest", g); }
+  return g;
+}
+
+/* ---------- 6. THANH MENU (thay đổi theo vai trò) ---------- */
+function renderNav(active) {
+  const s = Auth.current();
+  const links = [["index.html", "Trang chủ", "home"]];
+  if (s && s.role === "user") links.push(["user-post.html", "Đăng bài", "post"]);
+  if (s && s.role === "admin") links.push(["admin.html", "Duyệt bài", "admin"], ["admin-post.html", "Tạo bài viết", "apost"]);
+  links.push(["contact.html", "Liên hệ & Quảng cáo", "contact"]);
+  const right = s
+    ? `<span class="badge ${s.role === "admin" ? "bg-warning text-dark" : "bg-info text-dark"}">${s.role === "admin" ? "Quản trị viên" : "Người dùng"}</span>
+       <span class="text-white small">${esc(s.name)}</span>
+       <button class="btn btn-sm btn-outline-light" id="btnLogout">Đăng xuất</button>`
+    : `<a class="btn btn-sm btn-light" href="login.html">Đăng nhập / Đăng ký</a>`;
+  const nav = $("#mainNav");
+  nav.innerHTML = `<div class="container-fluid">
+    <span class="navbar-brand d-md-none">🧭 Du lịch</span>
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu" aria-label="Menu"><span class="navbar-toggler-icon"></span></button>
+    <div class="collapse navbar-collapse" id="navMenu">
+      <ul class="navbar-nav me-auto">${links.map(([h, t, k]) => `<li class="nav-item"><a class="nav-link ${k === active ? "active" : ""}" href="${h}">${t}</a></li>`).join("")}</ul>
+      <div class="nav-right py-2 py-md-0"><button class="btn btn-sm btn-outline-light" id="btnTheme" type="button" title="Giao diện sáng/tối">🌓</button>${right}</div>
+    </div></div>`;
+  const out = $("#btnLogout");
+  if (out) out.addEventListener("click", () => { Auth.logout(); location.href = "index.html"; });
+  $("#btnTheme").addEventListener("click", () => {
+    const t = document.documentElement.getAttribute("data-bs-theme") === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-bs-theme", t);
+    try { localStorage.setItem("tw_theme", t); } catch (e) { /* bỏ qua */ }
+  });
+}
+
+/* ---------- 7. XỬ LÝ ẢNH: nén + tính "dấu vân tay" để phát hiện ảnh trùng ---------- */
+async function processImage(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => {
+      const i = new Image();
+      i.onload = () => res(i);
+      i.onerror = () => rej(new Error("Không đọc được ảnh: " + file.name));
+      i.src = url;
+    });
+    const w0 = img.naturalWidth, h0 = img.naturalHeight;
+    const sc = Math.min(1, 1280 / Math.max(w0, h0));
+    const c = document.createElement("canvas");
+    c.width = Math.round(w0 * sc); c.height = Math.round(h0 * sc);
+    const cx = c.getContext("2d");
+    cx.fillStyle = "#fff"; cx.fillRect(0, 0, c.width, c.height);
+    cx.drawImage(img, 0, 0, c.width, c.height);
+    const src = c.toDataURL("image/jpeg", 0.78);
+    // aHash 8x8: ảnh giống nhau thì chuỗi bit gần giống nhau
+    const s = document.createElement("canvas"); s.width = s.height = 8;
+    const sx = s.getContext("2d"); sx.drawImage(img, 0, 0, 8, 8);
+    const d = sx.getImageData(0, 0, 8, 8).data, g = [];
+    for (let i = 0; i < 64; i++) g.push(d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11);
+    const avg = g.reduce((a, b) => a + b) / 64;
+    return { src, hash: g.map((v) => (v >= avg ? "1" : "0")).join(""), w: w0, h: h0, size: file.size, name: file.name };
+  } finally { URL.revokeObjectURL(url); }
+}
+
+/* ---------- 8. DỮ LIỆU MẪU (chỉ nạp lần đầu) ---------- */
+function svgImg(emoji, c1, c2, label) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs><rect width="800" height="500" fill="url(#g)"/><text x="400" y="260" font-size="120" text-anchor="middle">${emoji}</text><text x="400" y="360" font-size="34" fill="#fff" text-anchor="middle" font-family="Arial">${label}</text></svg>`;
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+}
+
+async function seed() {
+  const users = await DB.all("users");
+  if (!users.some((u) => u.role === "admin")) {
+    await DB.put("users", { id: "admin", username: "admin", name: "Quản trị viên", role: "admin", pass: await Auth.hash("admin123"), createdAt: Date.now() });
+  }
+  if (localStorage.getItem("tw_seeded2")) return;
+  const now = Date.now();
+  const mk = (i, o) => ({
+    id: "seed" + i, authorId: "admin", authorName: "Quản trị viên", role: "admin", status: "approved", reason: "",
+    featured: false, views: 0, fires: [], flags: [], risk: "clean", createdAt: now - i * 3600e3, reviewedAt: now - i * 3600e3, addrMode: "new", provOld: null, ...o,
+  });
+  const samples = [
+    mk(1, { title: "Homestay view đồi chè yên tĩnh (bài mẫu)", summary: "Căn nhà gỗ nhỏ giữa đồi chè, sáng ra có sương, tối có bếp lửa.",
+      content: "Đây là bài mẫu để xem giao diện. Homestay nằm giữa đồi chè, phòng gỗ ấm cúng, có ban công nhìn ra thung lũng. Buổi sáng có thể đi dạo quanh đồi, buổi tối nướng đồ ngoài sân. Giá chỉ mang tính tham khảo.\n#homestay #doiche",
+      provNew: "Lâm Đồng", local: "Phường Xuân Trường", cats: ["homestay"], price: 450000, tags: ["#homestay", "#doiche"], featured: true,
+      images: [{ src: encodeURI("images/homestay đồi chè.jpg"), hash: "01".repeat(32) }] }),
+    mk(2, { title: "Quán bún chả đông khách giờ trưa (bài mẫu)", summary: "Chả nướng thơm, nước chấm vừa miệng, giá sinh viên.",
+      content: "Đây là bài mẫu. Quán nằm trong một con hẻm nhỏ, giờ trưa khá đông nên nên đến sớm. Chả nướng than, nước chấm chua ngọt, rau sống tươi. Mỗi suất giá khoảng 60.000đ, giá có thể thay đổi.\n#anuong #bunCha",
+      provNew: "Hà Nội", local: "Phường Hoàn Kiếm", cats: ["food"], price: 60000, tags: ["#anuong", "#buncha"],
+      images: [{ src: encodeURI("images/bún chả.jpg"), hash: "10".repeat(32) }] }),
+    mk(3, { title: "Dạo Văn Miếu buổi sáng sớm cho đỡ đông (bài mẫu)", summary: "Không gian cổ kính, nhiều cây xanh, hợp đi chụp ảnh và tìm hiểu lịch sử.",
+      content: "Đây là bài mẫu. Nên đi vào buổi sáng sớm để tránh đông người và có ánh sáng đẹp để chụp ảnh. Bên trong có nhiều khu vực để tham quan, mỗi khu có bảng giới thiệu. Mang giày thoải mái vì phải đi bộ nhiều.\n#vanhoa #dituch",
+      provNew: "Hà Nội", local: "Phường Văn Miếu", cats: ["culture"], price: 30000, tags: ["#vanhoa", "#dituch"],
+      images: [{ src: encodeURI("images/văn miếu.jpg"), hash: "0011".repeat(16) }] }),
+    mk(5, { title: "Săn mây trên đồi chè xanh mướt lúc bình minh (bài mẫu)", summary: "Đồi chè trải dài, không khí mát lành, hợp đi dạo và chụp ảnh.",
+      content: "Đây là bài mẫu. Nên đến từ sáng sớm để thấy sương còn đọng trên lá chè và có ánh nắng đẹp để chụp ảnh. Đường đi giữa các luống chè khá bằng phẳng, mang giày thoải mái và áo khoác mỏng. Vào cổng thường miễn phí, một số điểm có thu phí gửi xe.\n#sanmay #checkin",
+      provNew: "Lâm Đồng", local: "Phường Xuân Trường", cats: ["fun"], price: 0, tags: ["#sanmay", "#checkin"],
+      images: [{ src: encodeURI("images/săn mây.jpg"), hash: "0f0f".repeat(16) }] }),
+    mk(6, { title: "Dạo quanh đồi chè xanh mướt (bài mẫu)", summary: "Những luống chè uốn lượn, hợp đi dạo, chụp ảnh và uống trà tại chỗ.",
+      content: "Đây là bài mẫu. Đồi chè rộng, có đường mòn nhỏ giữa các luống chè nên đi bộ khá dễ. Nên đi vào buổi sáng hoặc chiều muộn cho mát và lên ảnh đẹp. Mang theo nước và mũ nón.\n#doiche #thiennhien",
+      provNew: "Lâm Đồng", local: "Phường Xuân Trường", cats: ["fun"], price: 0, tags: ["#doiche", "#thiennhien"],
+      images: [{ src: encodeURI("images/đồi chè.jpg"), hash: "f0f0".repeat(16) }] }),
+    mk(4, { title: "Chợ nổi buổi sớm trên sông, đi thuyền ngắm bình minh (bài mẫu)", summary: "Chờ duyệt: bài mẫu của người dùng để quản trị viên thử bấm duyệt.",
+      content: "Đây là bài mẫu đang chờ duyệt. Nên đi thuyền từ sáng sớm để thấy nhiều ghe bán hàng nhất. Có thể ăn sáng ngay trên thuyền, mang theo áo khoác mỏng vì gió sông khá mát.\n#chonoi #saomai",
+      provNew: "Cần Thơ", local: "Phường Cái Răng", cats: ["fun", "food"], price: 150000, tags: ["#chonoi", "#saomai"],
+      authorId: "demo", authorName: "Người dùng mẫu", role: "user", status: "pending", reviewedAt: null,
+      images: [{ src: svgImg("🛶", "#1098ad", "#1864ab", "Chợ nổi (mẫu)"), hash: "00001111".repeat(8) }] }),
+  ];
+  for (const p of samples) await DB.put("posts", p);
+  localStorage.setItem("tw_seeded2", "1");
+}
+
+/** Ảnh mẫu chưa được chép vào thư mục images/ thì hiện ảnh thay thế thay vì ảnh vỡ */
+document.addEventListener("error", (e) => {
+  const t = e.target;
+  if (t && t.tagName === "IMG" && !t.dataset.fb) { t.dataset.fb = "1"; t.src = svgImg("🖼️", "#b8996a", "#7a6244", "Chưa có ảnh"); }
+}, true);
+
+/** Mọi trang chờ `ready` xong rồi mới đọc dữ liệu */
+const ready = seed().catch((e) => {
+  console.error(e);
+  alert("Trình duyệt không mở được IndexedDB (đang ở chế độ ẩn danh?). Hãy dùng cửa sổ thường.");
+});

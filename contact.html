@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Liên hệ &amp; Quảng cáo – Du lịch Việt Nam</title>
+  <link href="vendor/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header">
+    <h1>LIÊN HỆ &amp; QUẢNG CÁO</h1>
+    <p>Góp ý, báo lỗi hoặc đặt quảng cáo cho homestay, quán ăn, điểm tham quan của bạn</p>
+  </header>
+
+  <nav id="mainNav" class="navbar navbar-expand-md navbar-dark site-nav"></nav>
+
+  <main class="container py-4">
+    <div class="contact-grid">
+
+      <section class="card shadow-sm">
+        <div class="card-body">
+          <h2 class="h4">Thông tin liên hệ</h2>
+          <ul class="contact-list">
+            <li>📍 Địa chỉ: <em>(thay bằng địa chỉ của nhóm/trường)</em></li>
+            <li>✉️ Email: <a href="mailto:lienhe@example.com">lienhe@example.com</a></li>
+            <li>🕘 Giờ làm việc: 8:00 – 17:00, thứ Hai đến thứ Sáu</li>
+          </ul>
+
+          <h3 class="h5 mt-4">Câu hỏi thường gặp</h3>
+          <div class="accordion" id="faq">
+            <div class="accordion-item">
+              <h4 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#q1">Bài của tôi bao lâu thì được duyệt?</button></h4>
+              <div id="q1" class="accordion-collapse collapse" data-bs-parent="#faq"><div class="accordion-body">Bài được quản trị viên xem xét sớm nhất có thể. Bạn theo dõi trạng thái ở mục "Bài của tôi" sau khi đăng nhập.</div></div>
+            </div>
+            <div class="accordion-item">
+              <h4 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#q2">Vì sao bài bị từ chối?</button></h4>
+              <div id="q2" class="accordion-collapse collapse" data-bs-parent="#faq"><div class="accordion-body">Thường do nội dung trùng với bài khác, có từ ngữ không phù hợp, link lạ hoặc thiếu ảnh. Lý do cụ thể được ghi ở "Bài của tôi"; bạn có thể sửa lại và gửi duyệt lần nữa.</div></div>
+            </div>
+            <div class="accordion-item">
+              <h4 class="accordion-header"><button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#q3">Làm sao báo cáo bài viết sai phạm?</button></h4>
+              <div id="q3" class="accordion-collapse collapse" data-bs-parent="#faq"><div class="accordion-body">Mở bài viết, bấm "🚩 Báo cáo bài". Muốn báo cáo cả trang web thì dùng liên kết ở chân trang chủ.</div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card shadow-sm">
+        <div class="card-body">
+          <h2 class="h4">Gửi tin nhắn</h2>
+          <form id="cForm" novalidate>
+            <label class="form-label" for="cType">Nội dung cần liên hệ</label>
+            <select id="cType" class="form-select mb-3">
+              <option>Liên hệ chung</option>
+              <option>Đặt quảng cáo</option>
+              <option>Góp ý</option>
+              <option>Báo lỗi website</option>
+            </select>
+
+            <label class="form-label" for="cName">Họ và tên *</label>
+            <input id="cName" class="form-control" maxlength="60" autocomplete="name">
+            <div class="invalid-feedback">Vui lòng nhập họ tên (ít nhất 2 ký tự).</div>
+
+            <div class="row g-2 mt-1">
+              <div class="col-12 col-md-6">
+                <label class="form-label" for="cEmail">Email</label>
+                <input id="cEmail" type="email" class="form-control" autocomplete="email">
+                <div class="invalid-feedback">Email chưa đúng định dạng.</div>
+              </div>
+              <div class="col-12 col-md-6">
+                <label class="form-label" for="cPhone">Số điện thoại</label>
+                <input id="cPhone" type="tel" class="form-control" autocomplete="tel">
+                <div class="invalid-feedback">Số điện thoại chưa hợp lệ (VD: 0912345678).</div>
+              </div>
+            </div>
+            <div id="cContactErr" class="small text-danger mt-1 d-none">Vui lòng nhập ít nhất email hoặc số điện thoại.</div>
+
+            <label class="form-label mt-3" for="cMsg">Nội dung * <span class="small text-muted" id="cCount">(0/500)</span></label>
+            <textarea id="cMsg" rows="5" class="form-control" maxlength="500"></textarea>
+            <div class="invalid-feedback">Nội dung cần từ 10 đến 500 ký tự.</div>
+
+            <button class="btn btn-primary mt-3">Gửi tin nhắn</button>
+          </form>
+        </div>
+      </section>
+    </div>
+
+    <section id="advertise" class="mt-4">
+      <h2 class="h4">📢 Bảng giá quảng cáo <small class="text-muted">(giá mẫu – nhóm chỉnh theo thực tế)</small></h2>
+      <div class="table-responsive">
+        <table class="table table-bordered table-hover align-middle bg-white">
+          <caption>Các gói quảng cáo trên website</caption>
+          <thead class="table-primary">
+            <tr><th scope="col">Gói</th><th scope="col">Vị trí hiển thị</th><th scope="col">Thời gian</th><th scope="col" class="text-end">Giá</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Biển quảng cáo cột phải</td><td>Cột bên phải trang chủ</td><td>7 ngày</td><td class="text-end">500.000đ</td></tr>
+            <tr><td>Bài tài trợ</td><td>Đầu danh sách bài viết, có nhãn "Tài trợ"</td><td>7 ngày</td><td class="text-end">300.000đ</td></tr>
+            <tr><td>Ghim 🔥 Nổi bật</td><td>Mục Nổi bật và bộ lọc Nổi bật</td><td>3 ngày</td><td class="text-end">200.000đ</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="small text-muted">Chọn "Đặt quảng cáo" ở biểu mẫu phía trên để gửi yêu cầu.</p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-links">
+      <a href="index.html">Trang chủ</a>
+      <a href="contact.html">Liên hệ &amp; Quảng cáo</a>
+      <a href="login.html">Đăng nhập</a>
+    </div>
+    <p class="mb-0">© 2026 – Website Du lịch Việt Nam</p>
+  </footer>
+
+  <script src="vendor/bootstrap.bundle.min.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/contact.js"></script>
+</body>
+</html>
