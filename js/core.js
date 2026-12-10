@@ -333,7 +333,7 @@ async function seed() {
 
 /** Bài mẫu bổ sung từ các ảnh có sẵn trong thư mục images/ (nạp 1 lần, không đụng bài cũ) */
 async function seedMore() {
-  if (localStorage.getItem("tw_seeded3")) return;
+  if (localStorage.getItem("tw_seeded3")) return seedMore2();
   const now = Date.now();
   const mk = (i, o) => ({
     id: "seed" + i, authorId: "admin", authorName: "Quản trị viên", role: "admin", status: "approved", reason: "",
@@ -383,6 +383,77 @@ async function seedMore() {
   ];
   for (const p of more) await DB.put("posts", p);
   localStorage.setItem("tw_seeded3", "1");
+  await seedMore2();
+}
+
+/** Bài mẫu từ các ảnh bổ sung (nạp 1 lần, không đụng bài cũ) */
+async function seedMore2() {
+  if (localStorage.getItem("tw_seeded4")) return;
+  const now = Date.now();
+  const mk = (i, o) => ({
+    id: "seed" + i, authorId: "admin", authorName: "Quản trị viên", role: "admin", status: "approved", reason: "",
+    featured: false, views: 0, fires: [], flags: [], risk: "clean", createdAt: now - i * 3600e3, reviewedAt: now - i * 3600e3, addrMode: "new", provOld: null, ...o,
+  });
+  const more = [
+    mk(17, { title: "Bánh xèo miền Tây giòn rụm cuốn rau rừng (bài mẫu)", summary: "Vỏ vàng giòn, nhân tôm thịt, chấm nước mắm chua ngọt.",
+      content: "Đây là bài mẫu. Bánh xèo được đổ giòn, ăn kèm rau sống và cuốn bằng bánh tráng hoặc lá cải. Một phần thường đủ cho 2 người ăn nhẹ. Giá chỉ mang tính tham khảo.\n#anuong #banhxeo",
+      provNew: "TP. Hồ Chí Minh", local: "Phường Sài Gòn", cats: ["food"], price: 60000, tags: ['#anuong', '#banhxeo'],
+      images: [{ src: encodeURI("../images/Bánh Xèo miền Tây.jpg"), hash: "1111111111111111111111111111111111111111111111111111111111111111" }] }),
+    mk(18, { title: "Bánh bao Thuý Đỗ nhiều nhân, ăn sáng no bụng (bài mẫu)", summary: "Bánh bao to, nhân trứng cút, thịt, xúc xích và nhiều vị khác.",
+      content: "Đây là bài mẫu. Bánh bao có nhiều loại nhân như thịt trứng, nhân ngọt và nhân đặc biệt, hấp nóng bán trong ngày. Nên đi sớm vì dễ hết các vị được ưa chuộng. Mỗi cái khoảng 25.000đ, giá có thể thay đổi.\n#anuong #banhbao",
+      provNew: "Hà Nội", local: "Phường Hoàn Kiếm", cats: ["food"], price: 25000, tags: ['#anuong', '#banhbao'],
+      images: [{ src: encodeURI("../images/Bánh bao Thuý Đỗ.jpg"), hash: "2222222222222222222222222222222222222222222222222222222222222222" }] }),
+    mk(19, { title: "Bánh đa trộn rau muống và thịt gà, đậm đà (bài mẫu)", summary: "Sợi bánh đa mềm dai trộn cùng rau, thịt và hành phi thơm.",
+      content: "Đây là bài mẫu. Bánh đa trộn được ăn kèm rau muống, thịt và hành phi, có chén nước dùng nóng đi cùng. Hợp bữa sáng hoặc bữa trưa nhẹ. Giá khoảng 40.000đ một tô, chỉ mang tính tham khảo.\n#anuong #banhda",
+      provNew: "Hải Phòng", local: "Phường Hồng Bàng", cats: ["food"], price: 40000, tags: ['#anuong', '#banhda'],
+      images: [{ src: encodeURI("../images/Bánh đa trộn.jpg"), hash: "3333333333333333333333333333333333333333333333333333333333333333" }] }),
+    mk(20, { title: "Cơm cháy Ninh Bình giòn tan, ăn kèm ruốc (bài mẫu)", summary: "Miếng cơm cháy vàng giòn, ăn không hay chan sốt đều ngon.",
+      content: "Đây là bài mẫu. Cơm cháy được chiên giòn, thường ăn kèm ruốc hoặc chan sốt thịt. Đây cũng là món quà mua về phổ biến của khách đến Ninh Bình. Giá một đĩa khoảng 70.000đ, có thể thay đổi theo quán.\n#anuong #comchay #ninhbinh",
+      provNew: "Ninh Bình", local: "Phường Hoa Lư", cats: ["food"], price: 70000, tags: ['#anuong', '#comchay', '#ninhbinh'],
+      images: [{ src: encodeURI("../images/Cơm cháy Ninh Bình.jpg"), hash: "4444444444444444444444444444444444444444444444444444444444444444" }] }),
+    mk(21, { title: "Gà ủ muối da vàng óng, thịt thơm ngọt (bài mẫu)", summary: "Gà luộc ủ muối, da vàng, chấm muối chanh ớt rất đưa cơm.",
+      content: "Đây là bài mẫu. Gà được ủ muối cho thấm vị rồi chặt miếng, ăn kèm rau thơm và muối tiêu chanh. Món thích hợp cho bữa ăn gia đình hoặc nhóm bạn. Giá nguyên con khoảng 350.000đ, chỉ tham khảo.\n#anuong #gaumuoi",
+      provNew: "Hà Nội", local: "Phường Hoàn Kiếm", cats: ["food"], price: 350000, tags: ['#anuong', '#gaumuoi'],
+      images: [{ src: encodeURI("../images/Gà ủ muối.jpg"), hash: "5555555555555555555555555555555555555555555555555555555555555555" }] }),
+    mk(22, { title: "Lẩu bò nhúng đủ loại thịt và rau (bài mẫu)", summary: "Mâm lẩu bò đầy đặn, thịt tươi thái mỏng, nước dùng đậm vị.",
+      content: "Đây là bài mẫu. Mâm lẩu gồm nhiều phần thịt bò, đậu phụ, rau và nấm, hợp đi nhóm 3–4 người. Nên gọi vừa đủ rồi thêm dần để thịt luôn tươi. Giá khoảng 400.000đ cho cả mâm, chỉ tham khảo.\n#anuong #laubo",
+      provNew: "Hà Nội", local: "Phường Cầu Giấy", cats: ["food"], price: 400000, tags: ['#anuong', '#laubo'],
+      images: [{ src: encodeURI("../images/Lẩu bò Wang.jpg"), hash: "6666666666666666666666666666666666666666666666666666666666666666" }] }),
+    mk(23, { title: "Mèn mén Lào Cai, món ăn của người vùng cao (bài mẫu)", summary: "Món bột ngô hấp ăn cùng canh nóng, mang hương vị núi rừng.",
+      content: "Đây là bài mẫu. Mèn mén làm từ bột ngô xay, hấp chín tơi, thường ăn kèm canh hoặc thịt xào. Đây là món quen thuộc của người dân tộc vùng cao. Giá khoảng 30.000đ một phần, chỉ tham khảo.\n#anuong #menmen #laocai",
+      provNew: "Lào Cai", local: "Phường Lào Cai", cats: ["food","culture"], price: 30000, tags: ['#anuong', '#menmen', '#laocai'],
+      images: [{ src: encodeURI("../images/Mèn mén Lào Cai.jpg"), hash: "7777777777777777777777777777777777777777777777777777777777777777" }] }),
+    mk(24, { title: "Nem chua rán Tạm Thương, ăn kèm xoài chấm tương (bài mẫu)", summary: "Nem rán vàng giòn, khoai chiên và xoài xanh chua nhẹ.",
+      content: "Đây là bài mẫu. Nem chua rán ăn nóng với khoai tây chiên, xoài và nước chấm đặc trưng, rất hợp ngồi nhâm nhi cùng bạn bè. Giá khoảng 55.000đ một đĩa, chỉ mang tính tham khảo.\n#anuong #nemchua",
+      provNew: "Hà Nội", local: "Phường Hoàn Kiếm", cats: ["food"], price: 55000, tags: ['#anuong', '#nemchua'],
+      images: [{ src: encodeURI("../images/Nem chua rán 36 ngõ Tạm Thương.jpg"), hash: "8888888888888888888888888888888888888888888888888888888888888888" }] }),
+    mk(25, { title: "Săn mây Tà Xùa trên biển mây trắng xóa (bài mẫu)", summary: "Đứng trên đỉnh núi nhìn biển mây dưới chân, cảnh rất ấn tượng.",
+      content: "Đây là bài mẫu. Tà Xùa nổi tiếng với biển mây, đẹp nhất vào sáng sớm khi trời quang. Nên mang áo ấm, giày bám tốt và đi cùng người quen đường vì sống lưng khủng long khá hẹp. Chi phí chủ yếu là đi lại và lưu trú.\n#taxua #sanmay",
+      provNew: "Sơn La", local: "Xã Tà Xùa", cats: ["fun"], price: 0, tags: ['#taxua', '#sanmay'],
+      images: [{ src: encodeURI("../images/Săn mây Tà Xùa.jpg"), hash: "9999999999999999999999999999999999999999999999999999999999999999" }] }),
+    mk(26, { title: "Thịt dê tái chanh ăn kèm rau thơm, Ninh Bình (bài mẫu)", summary: "Dê tái mềm, ăn cùng rau thơm và chén mắm gừng cay nhẹ.",
+      content: "Đây là bài mẫu. Thịt dê tái chanh ăn với lá mơ, rau thơm và nước chấm gừng. Món thường dùng trong các bữa tụ tập, nên hỏi giá theo cân trước khi gọi. Giá khoảng 250.000đ một đĩa, chỉ tham khảo.\n#anuong #thitde",
+      provNew: "Ninh Bình", local: "Phường Phủ Lý", cats: ["food"], price: 250000, tags: ['#anuong', '#thitde'],
+      images: [{ src: encodeURI("../images/Thịt dê Hà Nam.jpg"), hash: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }] }),
+    mk(27, { title: "Bún thang Hà Nội thanh nhẹ, nhiều topping (bài mẫu)", summary: "Nước dùng trong, trứng thái sợi, giò, nấm và thịt gà đẹp mắt.",
+      content: "Đây là bài mẫu. Bún thang có nước dùng ngọt thanh nấu từ xương và tôm khô, kèm trứng tráng thái chỉ, giò lụa và thịt gà xé. Hợp bữa sáng. Giá khoảng 50.000đ một tô, chỉ mang tính tham khảo.\n#anuong #bunthang",
+      provNew: "Hà Nội", local: "Phường Hoàn Kiếm", cats: ["food"], price: 50000, tags: ['#anuong', '#bunthang'],
+      images: [{ src: encodeURI("../images/bún thang.jpg"), hash: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" }] }),
+    mk(28, { title: "Homestay Hải Phòng giữa rừng thông bên hồ nhỏ (bài mẫu)", summary: "Nhà gỗ yên tĩnh có hồ, cầu gỗ và thuyền nhỏ, hợp nghỉ cuối tuần.",
+      content: "Đây là bài mẫu. Homestay có nhà gỗ nhìn ra hồ, bao quanh là cây xanh nên rất yên tĩnh. Nên đặt phòng trước vào cuối tuần và hỏi rõ giờ nhận, trả phòng. Giá một đêm khoảng 900.000đ, có thể thay đổi theo mùa.\n#homestay #haiphong",
+      provNew: "Hải Phòng", local: "Đặc khu Cát Hải", cats: ["homestay"], price: 900000, tags: ['#homestay', '#haiphong'],
+      images: [{ src: encodeURI("../images/homestay Hải Phòng.jpg"), hash: "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc" }] }),
+    mk(29, { title: "Homestay Vũng Tàu phong cách Địa Trung Hải trắng xanh (bài mẫu)", summary: "Tường trắng, cửa vòm xanh, rất hợp chụp ảnh check-in.",
+      content: "Đây là bài mẫu. Homestay xây theo phong cách Địa Trung Hải với tông trắng và xanh, có sân nhỏ trồng cọ. Phòng nhìn ra khoảng sân nắng nên chụp ảnh đẹp nhất vào buổi sáng. Giá một đêm khoảng 700.000đ, chỉ tham khảo.\n#homestay #vungtau #checkin",
+      provNew: "TP. Hồ Chí Minh", local: "Phường Vũng Tàu", cats: ["homestay","fun"], price: 700000, tags: ['#homestay', '#vungtau', '#checkin'],
+      images: [{ src: encodeURI("../images/homestay Vũng Tàu.jpg"), hash: "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd" }] }),
+    mk(30, { title: "Nem nướng Nha Trang cuốn bánh tráng, nước chấm đặc trưng (bài mẫu)", summary: "Nem nướng thơm, cuốn cùng rau sống và bún, chấm nước tương đậm.",
+      content: "Đây là bài mẫu. Nem nướng được cuốn với bánh tráng, rau sống, dưa leo, xoài và chấm nước sốt đặc trưng. Một suất đủ cho 1–2 người. Giá khoảng 80.000đ, có thể thay đổi theo quán.\n#anuong #nemnuong",
+      provNew: "Khánh Hòa", local: "Phường Nha Trang", cats: ["food"], price: 80000, tags: ['#anuong', '#nemnuong'],
+      images: [{ src: encodeURI("../images/nem nướng Nha Trang.jpg"), hash: "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee" }] }),
+  ];
+  for (const p of more) await DB.put("posts", p);
+  localStorage.setItem("tw_seeded4", "1");
 }
 
 /** Ảnh mẫu chưa được chép vào thư mục images/ thì hiện ảnh thay thế thay vì ảnh vỡ */
