@@ -7,79 +7,140 @@
   <link href="../vendor/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="../css/fonts.css">
   <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/post.css">
 </head>
-<body data-role="user">
-  <header class="site-header"><h1>ĐĂNG BÀI CHIA SẺ</h1><p>Bài của bạn sẽ hiển thị sau khi quản trị viên duyệt</p></header>
+<body class="post-page" data-role="user">
+  <header class="site-header pp-hero">
+  <svg class="pp-art" viewBox="0 0 1200 240" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <circle class="sun" cx="210" cy="92" r="46"/>
+    <circle class="sun-halo" cx="210" cy="92" r="74"/>
+    <path class="m3" d="M0 190 L140 110 L230 160 L360 80 L500 175 L610 120 L760 185 L900 95 L1040 170 L1200 110 L1200 240 L0 240Z"/>
+    <path class="m2" d="M0 215 L120 160 L250 205 L400 140 L560 210 L700 165 L850 215 L1000 150 L1200 205 L1200 240 L0 240Z"/>
+    <path class="m1" d="M0 232 Q150 205 300 228 T600 226 T900 228 T1200 222 L1200 240 L0 240Z"/>
+    <path class="route" d="M-10 70 C 200 20, 330 130, 520 70 S 860 10, 1010 62 S 1150 40, 1215 18"/>
+    <g class="plane" transform="translate(1000 58) rotate(-8)"><path d="M0 0 L26 -6 L8 0 L26 6Z"/><path d="M6 0 L-6 -12 L-2 0 L-6 12Z"/></g>
+    <g class="cloud"><ellipse cx="420" cy="52" rx="34" ry="11"/><ellipse cx="445" cy="44" rx="22" ry="10"/></g>
+    <g class="cloud c2"><ellipse cx="820" cy="40" rx="30" ry="9"/><ellipse cx="842" cy="33" rx="18" ry="8"/></g>
+  </svg>
+  <div class="pp-hero-txt"><h1>ĐĂNG BÀI CHIA SẺ</h1><p>Bài của bạn sẽ hiển thị sau khi quản trị viên duyệt</p></div></header>
   <nav id="mainNav" class="navbar navbar-expand-md navbar-dark site-nav"></nav>
 
-  <main>
+  <main class="pp-wrap">
 
-  <div class="container-fluid px-2">
-    <div class="form-card" id="presetCard">
-      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
-        <h2 class="mb-0">Thiết lập đăng bài của tôi</h2>
-        <button type="button" class="btn btn-primary btn-sm" id="btnAddPreset">＋ Thêm thiết lập mới</button>
+    <!-- Bản nháp tự lưu (hiện khi có nháp chưa gửi) -->
+    <div id="draftBanner" class="pp-draft" role="status">
+      <span>📝</span><span id="draftTxt"></span>
+      <button type="button" id="draftRestore" class="btn btn-primary btn-sm">Khôi phục</button>
+      <button type="button" id="draftDrop" class="btn btn-light btn-sm">Xóa nháp</button>
+    </div>
+
+    <div class="pp-grid">
+      <div class="pp-main">
+        <!-- Thiết lập đăng bài (giống sổ "Địa chỉ của tôi" của Shopee) -->
+        <section class="pp-card" id="presetCard">
+          <div class="pp-head">
+            <h2>Thiết lập đăng bài của tôi</h2>
+            <button type="button" class="btn btn-primary btn-sm ms-auto" id="btnAddPreset">＋ Thêm thiết lập mới</button>
+          </div>
+          <p class="small text-muted mb-2">Lưu sẵn tỉnh/thành, địa phương, danh mục và giá tham khảo để điền nhanh khi đăng bài. Thiết lập có nhãn <span class="tag-default">Mặc định</span> sẽ tự điền vào mỗi bài mới.</p>
+          <div id="presetList"></div>
+        </section>
+
+        <form id="pf" novalidate>
+
+          <!-- BƯỚC 1: ẢNH -->
+          <section class="pp-card">
+            <div class="pp-head">
+              <span class="pp-step">1</span><h2 id="formTitle">Thêm bài viết mới</h2>
+            </div>
+            <div class="pp-head" style="margin-bottom:10px">
+              <label class="form-label fw-semibold mb-0" for="imgInput">Ảnh (<span id="imgCount">0</span>/<span id="imgMaxTxt">20</span>)</label>
+              <span class="pp-sub">Ảnh đầu tiên là ảnh bìa</span>
+            </div>
+            <label for="imgInput" class="dz" id="dropZone">
+              <span class="dz-ic">📷</span>
+              <strong>Kéo thả ảnh vào đây hoặc bấm để chọn</strong>
+              <span class="small text-muted">JPG, PNG, WEBP, GIF – tối đa <span id="imgMaxMB">5</span> MB mỗi ảnh</span>
+            </label>
+            <input type="file" id="imgInput" class="visually-hidden" accept="image/png,image/jpeg,image/webp,image/gif" multiple>
+            <div id="imgGrid" class="pp-thumbs"></div>
+          </section>
+
+          <!-- BƯỚC 2: NỘI DUNG -->
+          <section class="pp-card">
+            <div class="pp-head"><span class="pp-step">2</span><h2>Nội dung bài viết</h2></div>
+
+            <label class="form-label fw-semibold" for="fTitle">Tiêu đề <span class="counter small text-muted" id="cTitle"></span></label>
+            <input id="fTitle" class="form-control mb-3" placeholder="Nhập tiêu đề bài viết">
+
+            <label class="form-label fw-semibold" for="fSummary">Tóm tắt <span class="counter small text-muted" id="cSummary"></span></label>
+            <textarea id="fSummary" rows="3" class="form-control mb-3" placeholder="Nhập phần tóm tắt"></textarea>
+
+            <label class="form-label fw-semibold" for="fContent">Nội dung <span class="counter small text-muted" id="cContent"></span></label>
+            <textarea id="fContent" rows="8" class="form-control mb-3" placeholder="Nhập nội dung chi tiết (có thể gõ #hashtag ngay trong bài)"></textarea>
+
+            <label class="form-label fw-semibold" for="fTags">Hashtag <span class="counter small text-muted" id="cTags"></span></label>
+            <input id="fTags" class="form-control" placeholder="#dalat #homestay (cách nhau bằng dấu cách)">
+          </section>
+
+          <!-- BƯỚC 3: ĐỊA ĐIỂM VÀ PHÂN LOẠI -->
+          <section class="pp-card">
+            <div class="pp-head"><span class="pp-step">3</span><h2>Địa điểm và phân loại</h2></div>
+
+            <label class="form-label fw-semibold">Địa chỉ</label>
+            <div id="presetNote" class="small text-success mb-2"></div>
+            <div class="btn-group w-100 mb-2" role="group">
+              <input type="radio" class="btn-check" name="addrMode" id="aNew" value="new" checked>
+              <label class="btn btn-outline-primary btn-sm" for="aNew">Địa chỉ mới (34 tỉnh/thành)</label>
+              <input type="radio" class="btn-check" name="addrMode" id="aOld" value="old">
+              <label class="btn btn-outline-primary btn-sm" for="aOld">Địa chỉ cũ (63 tỉnh/thành)</label>
+            </div>
+            <div class="row g-2 mb-1">
+              <div class="col-12 col-md-6"><select id="fProv" class="form-select" aria-label="Tỉnh/thành"></select></div>
+              <div class="col-12 col-md-6"><input id="fLocal" class="form-control" maxlength="80" list="localList" placeholder="Địa phương (quận/huyện, phường/xã)" autocomplete="off"><datalist id="localList"></datalist></div>
+            </div>
+            <div id="provNote" class="small text-muted mb-3"></div>
+
+            <label class="form-label fw-semibold">Danh mục</label>
+            <div id="catBox" class="mb-3 d-flex flex-wrap gap-2"></div>
+
+            <label class="form-label fw-semibold" for="fPrice">Giá tham khảo <span class="small text-muted fw-normal">(đồng/người hoặc đồng/đêm, có thể bỏ trống)</span></label>
+            <input id="fPrice" type="number" min="0" step="1000" class="form-control" placeholder="VD: 450000">
+
+          </section>
+
+          <div id="scanBox" class="mb-3" aria-live="polite"></div>
+
+          <div class="pp-actions">
+            <button type="button" id="btnScan" class="btn btn-outline-primary">🔍 Kiểm tra trước</button>
+            <button type="submit" id="btnSubmit" class="btn btn-primary">Gửi duyệt</button>
+            <a id="btnCancelEdit" class="btn btn-light d-none" href="user-post.html">Hủy sửa</a>
+            <span id="draftStat" aria-live="polite"></span>
+          </div>
+        </form>
+
+        <!-- Bài của tôi -->
+        <section class="pp-card">
+          <div class="pp-head"><h2>Bài của tôi</h2><span class="pp-sub" id="mineCount"></span></div>
+          <div id="mine"></div>
+        </section>
       </div>
-      <p class="small text-muted mb-3">Lưu sẵn tỉnh/thành, địa phương, danh mục và giá tham khảo để điền nhanh khi đăng bài, giống sổ "Địa chỉ của tôi" trên Shopee. Thiết lập có nhãn <span class="tag-default">Mặc định</span> sẽ tự điền vào mỗi bài mới, và bạn vẫn đổi được cho từng bài.</p>
-      <div id="presetList"></div>
+
+      <!-- CỘT PHẢI: bảng kiểm tra + xem trước -->
+      <aside class="pp-side" aria-label="Kiểm tra và xem trước">
+        <section class="pp-card">
+          <div class="pp-head" style="margin-bottom:12px">
+            <h2>Bảng kiểm tra</h2><span class="pp-sub"><strong id="ckDone">0/7</strong> mục đạt</span>
+          </div>
+          <div class="pp-progress" id="ckBar"><i></i></div>
+          <ul class="pp-check" id="ckList"></ul>
+        </section>
+        <section class="pp-card">
+          <div class="pp-head" style="margin-bottom:12px"><h2>Xem trước</h2><span class="pp-sub">giống thẻ ở Trang chủ</span></div>
+          <div id="pvBox"></div>
+        </section>
+      </aside>
     </div>
-
-    <div class="form-card">
-      <h2 id="formTitle">Thêm bài viết mới</h2>
-      <form id="pf" novalidate>
-
-        <label class="form-label fw-semibold">Ảnh (<span id="imgCount">0</span>/<span id="imgMaxTxt">20</span>) – ảnh đầu tiên là ảnh bìa</label>
-        <input type="file" id="imgInput" class="form-control mb-2" accept="image/png,image/jpeg,image/webp,image/gif" multiple>
-        <div id="imgGrid" class="img-grid mb-3"></div>
-
-        <label class="form-label fw-semibold" for="fTitle">Tiêu đề bài viết <span class="counter small text-muted" id="cTitle"></span></label>
-        <input id="fTitle" class="form-control mb-3" placeholder="Nhập tiêu đề bài viết">
-
-        <label class="form-label fw-semibold" for="fSummary">Tóm tắt <span class="counter small text-muted" id="cSummary"></span></label>
-        <textarea id="fSummary" rows="3" class="form-control mb-3" placeholder="Nhập phần tóm tắt"></textarea>
-
-        <label class="form-label fw-semibold" for="fContent">Nội dung <span class="counter small text-muted" id="cContent"></span></label>
-        <textarea id="fContent" rows="7" class="form-control mb-3" placeholder="Nhập nội dung chi tiết (có thể gõ #hashtag ngay trong bài)"></textarea>
-
-        <label class="form-label fw-semibold" for="fTags">Hashtag <span class="counter small text-muted" id="cTags"></span></label>
-        <input id="fTags" class="form-control mb-3" placeholder="#dalat #homestay (cách nhau bằng dấu cách)">
-
-        <label class="form-label fw-semibold">Địa chỉ</label>
-        <div id="presetNote" class="small text-success mb-2"></div>
-        <div class="btn-group w-100 mb-2" role="group">
-          <input type="radio" class="btn-check" name="addrMode" id="aNew" value="new" checked>
-          <label class="btn btn-outline-primary btn-sm" for="aNew">Địa chỉ mới (34 tỉnh/thành)</label>
-          <input type="radio" class="btn-check" name="addrMode" id="aOld" value="old">
-          <label class="btn btn-outline-primary btn-sm" for="aOld">Địa chỉ cũ (63 tỉnh/thành)</label>
-        </div>
-        <div class="row g-2 mb-1">
-          <div class="col-12 col-md-6"><select id="fProv" class="form-select"></select></div>
-          <div class="col-12 col-md-6"><input id="fLocal" class="form-control" maxlength="80" list="localList" placeholder="Địa phương (quận/huyện, phường/xã)" autocomplete="off"><datalist id="localList"></datalist></div>
-        </div>
-        <div id="provNote" class="small text-muted mb-3"></div>
-
-        <label class="form-label fw-semibold">Danh mục</label>
-        <div id="catBox" class="mb-3 d-flex flex-wrap gap-3"></div>
-
-        <label class="form-label fw-semibold" for="fPrice">Giá tham khảo (đồng/người hoặc đồng/đêm, có thể bỏ trống)</label>
-        <input id="fPrice" type="number" min="0" step="1000" class="form-control mb-3" placeholder="VD: 450000">
-
-        <div id="scanBox" class="mb-3" aria-live="polite"></div>
-
-        <div class="d-flex flex-wrap gap-2">
-          <button type="button" id="btnScan" class="btn btn-outline-primary">🔍 Kiểm tra trước</button>
-          <button type="submit" id="btnSubmit" class="btn btn-primary">Gửi duyệt</button>
-          <a id="btnCancelEdit" class="btn btn-light d-none" href="user-post.html">Hủy sửa</a>
-        </div>
-      </form>
-    </div>
-
-    <div class="form-card">
-      <h2>Bài của tôi</h2>
-      <div id="mine"></div>
-    </div>
-  </div>
-
   </main>
 
   <footer class="site-footer">
@@ -90,7 +151,6 @@
     </div>
     <p class="mb-0">© 2026 – Website Du lịch Việt Nam</p>
   </footer>
-
   <!-- Thêm / sửa thiết lập đăng bài -->
   <div class="modal fade" id="presetModal" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">

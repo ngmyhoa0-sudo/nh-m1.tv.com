@@ -1,0 +1,261 @@
+/* =====================================================================
+   post.css — giao diện riêng cho 2 trang: user-post.html và admin-post.html
+   (nạp SAU style.css, mọi luật đều nằm trong body.post-page nên không ảnh hưởng trang khác)
+   Dùng lại biến màu của style.css nên tự đổi theo giao diện sáng / tối.
+   ===================================================================== */
+
+body.post-page { background: var(--cream); }
+
+/* ---------- Bố cục: nội dung bên trái, bảng kiểm tra + xem trước bên phải ---------- */
+.post-page .pp-wrap { max-width: 1180px; margin: 0 auto; padding: 32px 16px 64px; }
+.post-page .pp-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 28px; align-items: start; }
+.post-page .pp-side { position: sticky; top: 16px; }
+@media (max-width: 991.98px) {
+  .post-page .pp-grid { grid-template-columns: 1fr; }
+  .post-page .pp-side { position: static; }
+}
+
+/* ---------- Thẻ nội dung ---------- */
+.post-page .pp-card {
+  background: var(--paper); border: 1px solid var(--line); border-radius: 18px;
+  padding: 26px; margin-bottom: 22px; box-shadow: 0 6px 24px rgba(60, 45, 25, .06);
+}
+.post-page .pp-head { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; flex-wrap: wrap; }
+.post-page .pp-head h2 { font-size: 1.3rem; margin: 0; }
+.post-page .pp-head .pp-sub { margin-left: auto; font-size: .85rem; color: var(--ink-soft); }
+.post-page .pp-step {
+  flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+  background: linear-gradient(135deg, var(--gold), var(--gold-dark)); color: #fff; font-weight: 700; font-size: .95rem;
+}
+.post-page .pp-card .form-label { margin-bottom: .35rem; }
+.post-page .pp-card .counter { font-weight: 400; margin-left: 4px; }
+
+/* ---------- Khung kéo thả ảnh ---------- */
+.post-page .dz {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; cursor: pointer;
+  padding: 30px 16px; border: 2px dashed var(--gold); border-radius: 16px; background: var(--beige);
+  transition: background .15s, border-color .15s, transform .15s;
+}
+.post-page .dz:hover, .post-page .dz:focus-within { background: var(--sand-soft); }
+.post-page .dz.drag { background: var(--sand-soft); border-style: solid; border-color: var(--gold-dark); transform: scale(1.01); }
+.post-page .dz-ic { font-size: 2rem; line-height: 1; }
+.post-page .dz strong { color: var(--ink); }
+
+/* ---------- Ảnh đã chọn: ảnh bìa, đổi chỗ, xóa ---------- */
+.post-page .pp-thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 12px; margin-top: 16px; }
+.post-page .pp-thumb { position: relative; aspect-ratio: 4 / 3; border-radius: 12px; overflow: hidden; border: 2px solid var(--sand); background: var(--beige); }
+.post-page .pp-thumb.cover { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(184, 153, 106, .25); }
+.post-page .pp-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.post-page .pp-cover-tag {
+  position: absolute; top: 6px; left: 6px; padding: 2px 8px; border-radius: 999px;
+  background: var(--gold-dark); color: #fff; font-size: .7rem; font-weight: 600;
+}
+.post-page .pp-thumb-bar {
+  position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; gap: 4px; padding: 6px;
+  background: linear-gradient(transparent, rgba(0, 0, 0, .65)); opacity: 0; transition: opacity .15s;
+}
+.post-page .pp-thumb:hover .pp-thumb-bar, .post-page .pp-thumb:focus-within .pp-thumb-bar { opacity: 1; }
+@media (hover: none) { .post-page .pp-thumb-bar { opacity: 1; } }
+.post-page .pp-thumb-bar button {
+  border: 0; border-radius: 6px; width: 28px; height: 26px; line-height: 1; font-size: .8rem; cursor: pointer;
+  background: rgba(255, 255, 255, .92); color: #2b2520;
+}
+.post-page .pp-thumb-bar button:hover:not(:disabled) { background: var(--gold); color: #fff; }
+.post-page .pp-thumb-bar button:disabled { opacity: .35; cursor: default; }
+.post-page .pp-thumb-bar button.rm:hover { background: #c4584c; }
+
+/* ---------- Danh mục dạng nút tròn ---------- */
+.post-page .cat-pill { position: relative; margin: 0; cursor: pointer; }
+.post-page .cat-pill input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+.post-page .cat-pill span {
+  display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border: 1.5px solid var(--sand);
+  border-radius: 999px; background: var(--paper); transition: all .15s; user-select: none;
+}
+.post-page .cat-pill:hover span { border-color: var(--gold); }
+.post-page .cat-pill input:checked + span { background: var(--gold); border-color: var(--gold-dark); color: #fff; }
+.post-page .cat-pill input:focus-visible + span { outline: 3px solid rgba(184, 153, 106, .5); outline-offset: 2px; }
+
+/* ---------- Nút gửi ---------- */
+.post-page .pp-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 22px; }
+.post-page .pp-actions .btn { padding: .65rem 1.4rem; }
+.post-page #btnSubmit { padding-left: 2rem; padding-right: 2rem; box-shadow: 0 6px 16px rgba(154, 123, 79, .35); }
+.post-page #draftStat { margin-left: auto; font-size: .85rem; color: var(--ink-soft); }
+
+/* ---------- Bản nháp ---------- */
+.post-page .pp-draft {
+  display: none; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 22px; padding: 12px 16px;
+  border: 1px dashed var(--gold); background: var(--sand-soft); border-radius: 14px; font-size: .95rem;
+}
+.post-page .pp-draft.show { display: flex; }
+.post-page .pp-draft .btn { margin-left: 0; }
+
+/* ---------- Bảng kiểm tra ---------- */
+.post-page .pp-progress { height: 8px; border-radius: 999px; background: var(--sand-soft); overflow: hidden; }
+.post-page .pp-progress i { display: block; height: 100%; width: 0; border-radius: 999px; background: linear-gradient(90deg, var(--gold), var(--gold-dark)); transition: width .3s; }
+.post-page .pp-progress.full i { background: linear-gradient(90deg, #5aa57a, #3f8a5f); }
+.post-page .pp-check { list-style: none; margin: 14px 0 0; padding: 0; }
+.post-page .pp-check li { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-bottom: 1px dashed var(--line); font-size: .92rem; }
+.post-page .pp-check li:last-child { border-bottom: 0; }
+.post-page .pp-check .ic {
+  flex: none; width: 22px; height: 22px; margin-top: 1px; border-radius: 50%; display: grid; place-items: center;
+  border: 2px solid var(--sand); color: var(--ink-soft); font-size: .72rem; font-weight: 700;
+}
+.post-page .pp-check li.ok .ic { background: #4f9a6e; border-color: #4f9a6e; color: #fff; }
+.post-page .pp-check li small { display: block; color: var(--ink-soft); }
+.post-page .pp-check li.ok small { display: none; }
+
+/* ---------- Xem trước bài ---------- */
+.post-page .pp-preview { cursor: default; }
+.post-page .pp-preview:hover { transform: none; box-shadow: none; }
+.post-page .pv-empty {
+  aspect-ratio: 16 / 10; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  background: var(--beige); color: var(--ink-soft); font-size: 2rem;
+}
+.post-page .pv-empty span { font-size: .85rem; }
+
+/* ---------- Bài của tôi ---------- */
+.post-page .mp-item { display: flex; gap: 14px; padding: 14px; margin-bottom: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); }
+.post-page .mp-item img, .post-page .mp-item .mp-noimg { flex: none; width: 92px; height: 92px; border-radius: 10px; object-fit: cover; background: var(--beige); }
+.post-page .mp-item .mp-noimg { display: grid; place-items: center; font-size: 1.6rem; }
+.post-page .mp-title { font-family: var(--font-title); font-weight: 600; font-size: 1.05rem; line-height: 1.35; }
+.post-page .st { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .75rem; font-weight: 600; }
+.post-page .st-pending { background: #fdf0d2; color: #8a6414; }
+.post-page .st-approved { background: #dff1e6; color: #2b6b46; }
+.post-page .st-rejected { background: #f9dedb; color: #9a3329; }
+.post-page .st-hidden { background: #e8e5e0; color: #5c554d; }
+[data-bs-theme="dark"] .post-page .st-pending { background: #4a3a14; color: #f0d89a; }
+[data-bs-theme="dark"] .post-page .st-approved { background: #1d4030; color: #a8dcc0; }
+[data-bs-theme="dark"] .post-page .st-rejected { background: #4a2420; color: #f0b8b0; }
+[data-bs-theme="dark"] .post-page .st-hidden { background: #3a3631; color: #cfc8bd; }
+.post-page .mp-reason { margin-top: 6px; padding: 6px 10px; border-left: 3px solid #c4584c; background: rgba(196, 88, 76, .08); border-radius: 4px; font-size: .88rem; }
+.post-page .mp-flags { margin-top: 6px; font-size: .85rem; }
+.post-page .mp-flags summary { cursor: pointer; color: var(--gold-dark); }
+.post-page .mp-flags ul { margin: 6px 0 0; padding-left: 18px; color: var(--ink-soft); }
+@media (max-width: 575.98px) {
+  .post-page .mp-item { flex-direction: column; }
+  .post-page .mp-item img, .post-page .mp-item .mp-noimg { width: 100%; height: 160px; }
+  .post-page .pp-card { padding: 20px 16px; }
+}
+
+
+/* =====================================================================
+   LỚP TẠO HÌNH "SỔ TAY DU LỊCH" — hero tranh phong cảnh, đường bay, ảnh Polaroid,
+   thẻ lên máy bay (bảng kiểm tra), bưu thiếp có tem (xem trước)
+   ===================================================================== */
+.post-page { --c1:#e9a06a; --c2:#d9776b; --c3:#6fa8a0; --c4:#8c7bb5; }
+[data-bs-theme=dark] .post-page { --c1:#e0a070; --c2:#d9857a; --c3:#7fb5ac; --c4:#a392c9; }
+
+/* ---------- Hero: bình minh trên núi, máy bay vẽ đường chấm ---------- */
+.post-page .pp-hero {
+  position: relative; overflow: hidden; padding: 64px 16px 110px;
+  background: linear-gradient(180deg, #fbe3c6 0%, #f6cba5 55%, #f1b894 100%);
+}
+.post-page .pp-hero-txt { position: relative; z-index: 2; }
+.post-page .pp-hero h1 { color: #4a2f1c; text-shadow: 0 2px 0 rgba(255,255,255,.35); }
+.post-page .pp-hero h1::after { background: #fff; width: 90px; border-radius: 3px; }
+.post-page .pp-hero p { background: rgba(255,255,255,.65); color: #7a4f2a; backdrop-filter: blur(4px); }
+.pp-art { position: absolute; inset: auto 0 0 0; width: 100%; height: 100%; z-index: 1; }
+.pp-art .sun { fill: #fff6df; } .pp-art .sun-halo { fill: rgba(255,246,223,.4); animation: ppPulse 4s ease-in-out infinite; transform-origin: 210px 92px; }
+.pp-art .m3 { fill: #e8a98a; } .pp-art .m2 { fill: #c98669; } .pp-art .m1 { fill: var(--cream); }
+.pp-art .route { fill: none; stroke: #fff; stroke-width: 2.4; stroke-dasharray: 3 9; stroke-linecap: round; opacity: .9; animation: ppDash 14s linear infinite; }
+.pp-art .plane path { fill: #fff; } .pp-art .plane { animation: ppFloat 5s ease-in-out infinite; }
+.pp-art .cloud ellipse { fill: rgba(255,255,255,.85); } .pp-art .cloud { animation: ppDrift 22s linear infinite alternate; } .pp-art .c2 { animation-duration: 30s; }
+[data-bs-theme=dark] .post-page .pp-hero { background: linear-gradient(180deg, #2a2038 0%, #4a3350 50%, #7a4a52 100%); }
+[data-bs-theme=dark] .post-page .pp-hero h1 { color: #fbe9d0; text-shadow: none; }
+[data-bs-theme=dark] .post-page .pp-hero p { background: rgba(0,0,0,.35); color: #f3d9b8; }
+[data-bs-theme=dark] .pp-art .sun { fill: #ffe9b8; } [data-bs-theme=dark] .pp-art .m3 { fill: #5a3a55; } [data-bs-theme=dark] .pp-art .m2 { fill: #3e2a41; }
+[data-bs-theme=dark] .pp-art .cloud ellipse { fill: rgba(255,255,255,.18); }
+@keyframes ppDash { to { stroke-dashoffset: -240; } }
+@keyframes ppFloat { 50% { transform: translate(1000px, 50px) rotate(-4deg); } }
+@keyframes ppDrift { to { transform: translateX(120px); } }
+@keyframes ppPulse { 50% { transform: scale(1.12); opacity: .7; } }
+
+/* ---------- Các bước nối nhau bằng đường chấm như lộ trình ---------- */
+.post-page .pp-main > form { position: relative; }
+.post-page .pp-main > form::before {
+  content: ""; position: absolute; left: 43px; top: 40px; bottom: 120px; width: 0;
+  border-left: 3px dotted var(--gold); opacity: .55; z-index: 0;
+}
+.post-page .pp-card { position: relative; border-radius: 22px; border: 0; overflow: hidden;
+  box-shadow: 0 10px 30px rgba(120, 80, 40, .10), 0 1px 0 rgba(255,255,255,.7) inset; }
+.post-page .pp-card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--ac, var(--gold)); }
+.post-page form .pp-card:nth-of-type(1) { --ac: var(--c1); } .post-page form .pp-card:nth-of-type(2) { --ac: var(--c3); } .post-page form .pp-card:nth-of-type(3) { --ac: var(--c4); }
+.post-page .pp-step { background: var(--ac, var(--gold)); width: 40px; height: 40px; font-size: 1.1rem; box-shadow: 0 0 0 5px var(--paper), 0 0 0 7px var(--ac, var(--gold)); transform: rotate(-6deg); }
+.post-page .pp-head h2 { font-size: 1.45rem; }
+.post-page .pp-card .form-control, .post-page .pp-card .form-select { border-radius: 12px; border: 2px solid var(--line); background: var(--cream); transition: border-color .15s, box-shadow .15s, transform .15s; }
+.post-page .pp-card .form-control:focus, .post-page .pp-card .form-select:focus { border-color: var(--ac, var(--gold)); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ac, var(--gold)) 22%, transparent); background: var(--paper); }
+
+/* ---------- Khung ảnh: tem bưu điện + máy ảnh nhún nhảy ---------- */
+.post-page .dz { position: relative; border: 0; border-radius: 18px; padding: 38px 16px;
+  background:
+    repeating-linear-gradient(135deg, transparent 0 14px, rgba(233,160,106,.10) 14px 28px),
+    var(--beige);
+  outline: 3px dashed var(--c1); outline-offset: -10px; }
+.post-page .dz-ic { font-size: 2.6rem; animation: ppBob 2.4s ease-in-out infinite; filter: drop-shadow(0 4px 4px rgba(0,0,0,.15)); }
+.post-page .dz.drag { outline-style: solid; outline-color: var(--c2); background-color: color-mix(in srgb, var(--c1) 22%, var(--beige)); }
+.post-page .dz.drag .dz-ic { animation-duration: .5s; }
+@keyframes ppBob { 50% { transform: translateY(-7px) rotate(-6deg); } }
+
+/* Ảnh như Polaroid dán băng keo, hơi nghiêng */
+.post-page .pp-thumbs { gap: 18px; padding: 8px 4px; }
+.post-page .pp-thumb { aspect-ratio: auto; border: 0; border-radius: 4px; background: #fff; padding: 7px 7px 26px; overflow: visible;
+  box-shadow: 0 6px 16px rgba(60,40,20,.22); transition: transform .2s; }
+.post-page .pp-thumb:nth-child(odd) { transform: rotate(-2.2deg); } .post-page .pp-thumb:nth-child(even) { transform: rotate(1.8deg); }
+.post-page .pp-thumb:hover, .post-page .pp-thumb:focus-within { transform: rotate(0) scale(1.06); z-index: 3; }
+.post-page .pp-thumb img { aspect-ratio: 4 / 3; border-radius: 2px; }
+.post-page .pp-thumb::before { content: ""; position: absolute; top: -9px; left: 50%; width: 54px; height: 18px; margin-left: -27px; z-index: 2;
+  background: rgba(233,200,140,.75); transform: rotate(-3deg); box-shadow: 0 1px 2px rgba(0,0,0,.15); }
+.post-page .pp-thumb.cover { box-shadow: 0 0 0 3px var(--c1), 0 10px 22px rgba(60,40,20,.28); }
+.post-page .pp-cover-tag { top: 14px; left: 14px; background: var(--c2); box-shadow: 0 2px 6px rgba(0,0,0,.3); }
+.post-page .pp-thumb-bar { left: 7px; right: 7px; bottom: 26px; }
+
+/* ---------- Danh mục: mỗi loại một màu ---------- */
+.post-page #catBox .cat-pill:nth-child(4n+1) { --pc: var(--c1); } .post-page #catBox .cat-pill:nth-child(4n+2) { --pc: var(--c2); }
+.post-page #catBox .cat-pill:nth-child(4n+3) { --pc: var(--c3); } .post-page #catBox .cat-pill:nth-child(4n+4) { --pc: var(--c4); }
+.post-page .cat-pill span { border: 2px solid var(--pc, var(--gold)); background: color-mix(in srgb, var(--pc, var(--gold)) 10%, transparent); transition: transform .15s, box-shadow .15s, background .15s; }
+.post-page .cat-pill:hover span { transform: translateY(-2px) rotate(-1.5deg); }
+.post-page .cat-pill input:checked + span { background: var(--pc, var(--gold)); border-color: var(--pc, var(--gold)); color: #fff; box-shadow: 0 6px 14px color-mix(in srgb, var(--pc, var(--gold)) 45%, transparent); transform: translateY(-2px) rotate(-1.5deg); }
+
+/* ---------- Bảng kiểm tra = thẻ lên máy bay ---------- */
+.post-page .pp-side > .pp-card:first-child { background: var(--paper); border-radius: 18px; padding-top: 22px;
+  -webkit-mask: radial-gradient(circle 11px at 0 78px, transparent 98%, #000) left / 51% 100% no-repeat, radial-gradient(circle 11px at 100% 78px, transparent 98%, #000) right / 51% 100% no-repeat;
+          mask: radial-gradient(circle 11px at 0 78px, transparent 98%, #000) left / 51% 100% no-repeat, radial-gradient(circle 11px at 100% 78px, transparent 98%, #000) right / 51% 100% no-repeat; }
+.post-page .pp-side > .pp-card:first-child::before { width: 100%; height: 8px; bottom: auto; background: repeating-linear-gradient(90deg, var(--c1) 0 18px, var(--c2) 18px 36px, var(--c3) 36px 54px, var(--c4) 54px 72px); }
+.post-page .pp-side > .pp-card:first-child .pp-head { padding-bottom: 14px; margin-bottom: 14px; border-bottom: 2px dashed var(--sand); }
+.post-page .pp-progress { height: 14px; border-radius: 999px; background: var(--sand-soft); }
+.post-page .pp-progress i { background: linear-gradient(90deg, var(--c1), var(--c2)); border-radius: 999px; position: relative; }
+.post-page .pp-progress i::after { content: "✈"; position: absolute; right: -4px; top: -7px; font-size: 16px; color: var(--c2); transform: rotate(0deg); }
+.post-page .pp-progress.full i { background: linear-gradient(90deg, var(--c3), #4f9a6a); }
+.post-page .pp-progress.full i::after { content: "🎉"; top: -9px; }
+
+/* ---------- Xem trước = bưu thiếp có tem + dấu bưu điện ---------- */
+.post-page .pp-side > .pp-card:last-child { background: #fffdf7; border-radius: 6px; transform: rotate(1.4deg); transition: transform .25s;
+  box-shadow: 0 14px 30px rgba(60,40,20,.22); border: 0;
+  background-image: repeating-linear-gradient(90deg, #e9a06a 0 14px, transparent 14px 22px, #6fa8a0 22px 36px, transparent 36px 44px); background-size: 100% 6px; background-repeat: no-repeat; background-position: top; }
+.post-page .pp-side > .pp-card:last-child:hover { transform: rotate(0); }
+.post-page .pp-side > .pp-card:last-child::before { all: unset; content: "TEM\A 🌏"; white-space: pre; position: absolute; top: 14px; right: 14px; width: 46px; height: 54px; box-sizing: border-box;
+  display: grid; place-items: center; text-align: center; font: 700 .55rem/1.1 var(--font-title); color: var(--c2); background: #fff;
+  border: 2px dashed var(--c2); transform: rotate(5deg); z-index: 2; }
+.post-page .pp-side > .pp-card:last-child::after { content: ""; position: absolute; top: 18px; right: 52px; width: 56px; height: 56px; border: 2px solid rgba(217,119,107,.45); border-radius: 50%; z-index: 2;
+  box-shadow: 0 0 0 4px rgba(217,119,107,.12); }
+[data-bs-theme=dark] .post-page .pp-side > .pp-card:last-child { background-color: #2a231d; }
+.post-page .pp-preview { box-shadow: none; border: 1px solid var(--line); border-radius: 4px; }
+
+/* ---------- Nút gửi: máy bay cất cánh ---------- */
+.post-page #btnSubmit { background: linear-gradient(135deg, var(--c1), var(--c2)); border: 0; color: #fff; border-radius: 999px; padding: .65rem 1.7rem; font-weight: 700; letter-spacing: .02em;
+  box-shadow: 0 10px 22px color-mix(in srgb, var(--c2) 40%, transparent); transition: transform .2s, box-shadow .2s; }
+.post-page #btnSubmit::after { content: " ✈"; display: inline-block; transition: transform .35s; }
+.post-page #btnSubmit:hover:not(:disabled) { transform: translateY(-3px); box-shadow: 0 16px 28px color-mix(in srgb, var(--c2) 50%, transparent); }
+.post-page #btnSubmit:hover:not(:disabled)::after { transform: translate(8px, -6px) rotate(-12deg); }
+
+/* ---------- Hiệu ứng vào trang ---------- */
+.post-page .pp-card { animation: ppIn .5s both; } .post-page form .pp-card:nth-of-type(2) { animation-delay: .08s; } .post-page form .pp-card:nth-of-type(3) { animation-delay: .16s; }
+@keyframes ppIn { from { opacity: 0; transform: translateY(16px); } }
+@media (max-width: 991.98px) { .post-page .pp-main > form::before { display: none; } .post-page .pp-side > .pp-card:last-child { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .post-page *, .pp-art * { animation: none !important; transition: none !important; } }
+
+/* chỉnh nhỏ: tem/dấu bưu điện không đè chữ, khoảng cách biểu tượng máy bay */
+.post-page .pp-side > .pp-card:last-child .pp-head { padding-right: 120px; }
+.post-page .pp-side > .pp-card:last-child .pp-sub { display: none; }
+.post-page #btnSubmit::after { margin-left: .35em; }
+.post-page .pp-progress { overflow: visible; }

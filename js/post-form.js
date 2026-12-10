@@ -17,8 +17,9 @@
   /* ---------- dựng form ---------- */
   $("#imgMaxTxt").textContent = L.imgMax;
   fillProvinces($("#fProv"), "new");
+  $("#imgMaxMB").textContent = L.imgMaxMB;
   $("#catBox").innerHTML = Object.entries(CATS).map(([k, c]) =>
-    `<div class="form-check"><input class="form-check-input fcat" type="checkbox" id="c_${k}" value="${k}"><label class="form-check-label" for="c_${k}">${c.icon} ${esc(c.label)}</label></div>`).join("");
+    `<label class="cat-pill"><input class="fcat" type="checkbox" id="c_${k}" value="${k}"><span>${c.icon} ${esc(c.label)}</span></label>`).join("");
 
   const mode = () => $("input[name=addrMode]:checked").value;
   const provNewOf = () => (mode() === "old" ? newOf($("#fProv").value) : $("#fProv").value);
@@ -28,6 +29,7 @@
     const v = $("#fProv").value, n = mode() === "old" && v ? newOf(v) : "";
     $("#provNote").textContent = n && n !== v ? `Hiện nay thuộc: ${n}` : "";
     await fillLocalList($("#localList"), provNewOf());
+    updatePanel();
   }
   function setAddress(m, prov, local) {
     $(m === "old" ? "#aOld" : "#aNew").checked = true;
@@ -56,16 +58,36 @@
   $("#fTags").addEventListener("input", updTags); $("#fContent").addEventListener("input", updTags);
   updTags();
   const refreshCounters = () => ["#fTitle", "#fSummary", "#fContent", "#fTags"].forEach((s) => $(s).dispatchEvent(new Event("input")));
+  // (sau khi gán dữ liệu bằng mã, cần gọi updatePanel() để bảng kiểm tra và xem trước cập nhật theo)
 
-  /* ---------- ảnh ---------- */
+  /* ---------- ảnh: kéo thả, đặt ảnh bìa, đổi chỗ, xóa ---------- */
   function renderImgs() {
     $("#imgCount").textContent = imgs.length;
-    $("#imgGrid").innerHTML = imgs.map((im, i) =>
-      `<div class="img-item"><img src="${im.src}" alt=""><button type="button" class="btn btn-danger btn-sm rm" data-i="${i}" aria-label="Xóa ảnh">×</button>${i === 0 ? '<span class="badge bg-primary cv">Ảnh bìa</span>' : ""}</div>`).join("");
-    $$("#imgGrid .rm").forEach((b) => b.addEventListener("click", () => { imgs.splice(+b.dataset.i, 1); renderImgs(); }));
+    $("#imgGrid").innerHTML = imgs.map((im, i) => `
+      <div class="pp-thumb${i === 0 ? " cover" : ""}">
+        <img src="${im.src}" alt="Ảnh ${i + 1}">
+        ${i === 0 ? '<span class="pp-cover-tag">★ Ảnh bìa</span>' : ""}
+        <div class="pp-thumb-bar">
+          <button type="button" data-act="left" data-i="${i}" ${i === 0 ? "disabled" : ""} title="Dời sang trái" aria-label="Dời ảnh ${i + 1} sang trái">◀</button>
+          <button type="button" data-act="cover" data-i="${i}" ${i === 0 ? "disabled" : ""} title="Đặt làm ảnh bìa" aria-label="Đặt ảnh ${i + 1} làm ảnh bìa">★</button>
+          <button type="button" data-act="right" data-i="${i}" ${i === imgs.length - 1 ? "disabled" : ""} title="Dời sang phải" aria-label="Dời ảnh ${i + 1} sang phải">▶</button>
+          <button type="button" class="rm" data-act="rm" data-i="${i}" title="Xóa ảnh" aria-label="Xóa ảnh ${i + 1}">✕</button>
+        </div>
+      </div>`).join("");
+    updatePanel();
   }
-  $("#imgInput").addEventListener("change", async (e) => {
-    const files = [...e.target.files]; e.target.value = "";
+  $("#imgGrid").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-act]"); if (!b) return;
+    const i = +b.dataset.i, act = b.dataset.act;
+    if (act === "rm") imgs.splice(i, 1);
+    else if (act === "cover" && i > 0) imgs.unshift(imgs.splice(i, 1)[0]);              // đưa lên đầu = ảnh bìa
+    else if (act === "left" && i > 0) [imgs[i - 1], imgs[i]] = [imgs[i], imgs[i - 1]];
+    else if (act === "right" && i < imgs.length - 1) [imgs[i + 1], imgs[i]] = [imgs[i], imgs[i + 1]];
+    renderImgs(); scheduleDraft();
+  });
+
+  /* Thêm ảnh từ ô chọn tệp HOẶC kéo thả vào khung */
+  async function addFiles(files) {
     busy = true;
     for (const f of files) {
       if (imgs.length >= L.imgMax) { toast(`Tối đa ${L.imgMax} ảnh.`, "warning"); break; }
@@ -74,7 +96,89 @@
       try { imgs.push(await processImage(f)); renderImgs(); } catch (err) { toast(err.message, "danger"); }
     }
     busy = false;
-  });
+  }
+  $("#imgInput").addEventListener("change", (e) => { const files = [...e.target.files]; e.target.value = ""; addFiles(files); });
+  const dz = $("#dropZone");
+  ["dragenter", "dragover"].forEach((ev) => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.add("drag"); }));
+  ["dragleave", "drop"].forEach((ev) => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.remove("drag"); }));
+  dz.addEventListener("drop", (e) => addFiles([...e.dataTransfer.files]));
+
+  /* ---------- Bảng kiểm tra (cập nhật trực tiếp) + xem trước bài ---------- */
+  function updatePanel() {
+    const t = $("#fTitle").value.trim(), s = $("#fSummary").value.trim(), c = $("#fContent").value.trim();
+    const tags = allTags(), cats = $$(".fcat:checked").map((x) => x.value), prov = provNewOf(), local = $("#fLocal").value.trim();
+    const items = [
+      [imgs.length >= L.imgMin && imgs.length <= L.imgMax, `Ảnh (${imgs.length}/${L.imgMax})`, `cần ít nhất ${L.imgMin} ảnh`],
+      [t.length >= L.titleMin && t.length <= L.titleMax, "Tiêu đề", `${L.titleMin}–${L.titleMax} ký tự (hiện ${t.length})`],
+      [s.length > 0 && s.length <= L.summaryMax, "Tóm tắt", s ? `tối đa ${L.summaryMax} ký tự` : "chưa nhập"],
+      [c.length >= L.contentMin && c.length <= L.contentMax, "Nội dung", `${L.contentMin}–${L.contentMax} ký tự (hiện ${c.length})`],
+      [tags.length <= L.tagsMax, `Hashtag (${tags.length}/${L.tagsMax})`, `tối đa ${L.tagsMax} hashtag`],
+      [!!prov, "Tỉnh/thành", "chưa chọn"],
+      [cats.length > 0, "Danh mục", "chọn ít nhất 1"],
+    ];
+    const ok = items.filter((x) => x[0]).length;
+    $("#ckList").innerHTML = items.map(([good, label, hint], i) =>
+      `<li class="${good ? "ok" : "bad"}"><span class="ic" aria-hidden="true">${good ? "✔" : i + 1}</span><span><span class="${good ? "" : "fw-semibold"}">${esc(label)}</span><small>${esc(hint)}</small></span></li>`).join("");
+    $("#ckDone").textContent = `${ok}/${items.length}`;
+    $("#ckBar").classList.toggle("full", ok === items.length);
+    $("#ckBar i").style.width = Math.round((ok / items.length) * 100) + "%";
+
+    const price = $("#fPrice").value;
+    const place = [local, prov].filter(Boolean).join(", ");
+    $("#pvBox").innerHTML = `<div class="card post-card pp-preview">
+      ${imgs[0] ? `<img class="cover" src="${imgs[0].src}" alt="Ảnh bìa">` : '<div class="pv-empty" aria-hidden="true">🖼️<span>Chưa có ảnh bìa</span></div>'}
+      <div class="card-body">
+        <div class="mb-1">${cats.map((k) => (CATS[k] ? `<span class="badge bg-primary me-1">${CATS[k].icon} ${esc(CATS[k].label)}</span>` : "")).join("")}</div>
+        <h3 class="card-title clamp2">${t ? esc(t) : '<span class="text-muted">Tiêu đề bài viết…</span>'}</h3>
+        <div class="small text-muted mb-1">📍 ${place ? esc(place) : "Địa điểm…"}</div>
+        <p class="small clamp2 mb-2">${s ? esc(s) : '<span class="text-muted">Phần tóm tắt…</span>'}</p>
+        <div class="d-flex justify-content-between align-items-center gap-2">
+          <strong class="text-danger">${price !== "" ? money(+price) : ""}</strong>
+          <span class="small tag text-truncate">${tags.slice(0, 3).map(esc).join(" ")}</span>
+        </div>
+      </div></div>`;
+  }
+  const pfEl = $("#pf");
+  pfEl.addEventListener("input", () => { updatePanel(); scheduleDraft(); });
+  pfEl.addEventListener("change", () => { updatePanel(); scheduleDraft(); });
+
+  /* ---------- Bản nháp tự lưu (mỗi tài khoản một nháp; không lưu ảnh để khỏi đầy bộ nhớ) ---------- */
+  const draftKey = `tw_draft_${role}_${session.id}`;
+  let draftTimer = null;
+  const hhmm = (t) => new Date(t).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
+  function draftData() {
+    return {
+      t: $("#fTitle").value, s: $("#fSummary").value, c: $("#fContent").value, g: $("#fTags").value, price: $("#fPrice").value,
+      mode: mode(), prov: $("#fProv").value, local: $("#fLocal").value, cats: $$(".fcat:checked").map((x) => x.value),
+      feat: $("#fFeatured") ? $("#fFeatured").checked : false, at: Date.now(),
+    };
+  }
+  function scheduleDraft() {
+    if (editing) return;                       // đang sửa bài cũ thì không lưu nháp
+    clearTimeout(draftTimer);
+    draftTimer = setTimeout(() => {
+      const d = draftData();
+      if (!(d.t.trim() || d.s.trim() || d.c.trim() || d.g.trim())) return;
+      try { localStorage.setItem(draftKey, JSON.stringify(d)); $("#draftStat").textContent = "✔ Đã lưu nháp lúc " + hhmm(d.at); } catch (e) { /* bỏ qua */ }
+    }, 600);
+  }
+  function clearDraft() { clearTimeout(draftTimer); try { localStorage.removeItem(draftKey); } catch (e) { /* bỏ qua */ } $("#draftStat").textContent = ""; }
+  function readDraft() { try { return JSON.parse(localStorage.getItem(draftKey) || "null"); } catch (e) { return null; } }
+  async function restoreDraft(d) {
+    $("#fTitle").value = d.t || ""; $("#fSummary").value = d.s || ""; $("#fContent").value = d.c || "";
+    $("#fTags").value = d.g || ""; $("#fPrice").value = d.price || "";
+    await setAddress(d.mode || "new", d.prov, d.local);
+    $$(".fcat").forEach((x) => (x.checked = (d.cats || []).includes(x.value)));
+    if ($("#fFeatured")) $("#fFeatured").checked = !!d.feat;
+    refreshCounters(); updatePanel();
+  }
+  function initDraft() {
+    const d = !editing && readDraft(); if (!d) return;
+    $("#draftTxt").textContent = `Bạn có bản nháp chưa gửi, lưu lúc ${hhmm(d.at)} ngày ${new Date(d.at).toLocaleDateString("vi-VN")}.`;
+    $("#draftBanner").classList.add("show");
+    $("#draftRestore").addEventListener("click", async () => { await restoreDraft(d); $("#draftBanner").classList.remove("show"); toast("Đã khôi phục bản nháp. Ảnh cần chọn lại."); });
+    $("#draftDrop").addEventListener("click", () => { clearDraft(); $("#draftBanner").classList.remove("show"); });
+  }
   renderImgs();
 
   /* ---------- Thiết lập đăng bài đã lưu — giống "Địa chỉ của tôi" bên Shopee ----------
@@ -101,6 +205,7 @@
     $$(".fcat").forEach((x) => (x.checked = (p.cats || []).includes(x.value)));
     if (p.price != null && $("#fPrice").value === "") $("#fPrice").value = p.price;
     $("#presetNote").textContent = `✔ Đang dùng thiết lập "${p.label}". Bạn vẫn có thể đổi cho từng bài.`;
+    updatePanel();
     if (!silent) toast(`Đã áp dụng "${p.label}" vào bài đang viết.`);
   }
 
@@ -210,6 +315,7 @@
     if (d) await applyPreset(d, true); else promptFirstPreset();
   }
   await onProvChange();
+  initDraft();
 
   /* ---------- thu dữ liệu + quét ---------- */
   function collect() {
@@ -246,6 +352,7 @@
     const post = { ...base, ...d, id: editing ? editing.id : uid(), status, reason, flags: res.flags, risk: res.risk, reviewedAt: role === "admin" ? Date.now() : null };
     if (role === "admin" && $("#fFeatured")) post.featured = $("#fFeatured").checked;
     await DB.put("posts", post);
+    if (!editing) clearDraft();
 
     notifyChange();
 
@@ -264,23 +371,29 @@
   });
 
   /* ---------- Bài của tôi (chỉ trang người dùng) ---------- */
-  const STATUS = { pending: ["warning", "Chờ duyệt"], approved: ["success", "Đã đăng"], rejected: ["danger", "Bị từ chối"], hidden: ["secondary", "Đã ẩn"] };
+  const STATUS = { pending: "Chờ duyệt", approved: "Đã đăng", rejected: "Bị từ chối", hidden: "Đã ẩn" };
+  const LV = { danger: "🔴", warn: "🟠", info: "🔵" };
   async function loadMine() {
     if (!$("#mine")) return;
     const mine = (await DB.all("posts")).filter((p) => p.authorId === session.id).sort((a, b) => b.createdAt - a.createdAt);
-    $("#mine").innerHTML = mine.length ? mine.map((p) => `
-      <div class="border rounded p-2 mb-2 d-flex gap-2">
-        <img src="${p.images[0].src}" width="72" height="72" class="rounded" style="object-fit:cover" alt="">
+    $("#mineCount").textContent = mine.length ? `${mine.length} bài` : "";
+    $("#mine").innerHTML = mine.length ? mine.map((p) => {
+      const st = STATUS[p.status] ? p.status : "pending";
+      const cover = p.images && p.images[0] ? `<img src="${p.images[0].src}" alt="">` : '<div class="mp-noimg" aria-hidden="true">🖼️</div>';
+      const flags = (p.flags || []).length
+        ? `<details class="mp-flags"><summary>⚠ ${p.flags.length} cảnh báo tự động</summary><ul>${p.flags.map((f) => `<li>${LV[f.level] || ""} ${esc(f.msg)}${f.detail ? " – " + esc(f.detail) : ""}</li>`).join("")}</ul></details>` : "";
+      return `<div class="mp-item">${cover}
         <div class="flex-grow-1">
-          <div class="fw-semibold">${esc(p.title)}</div>
-          <span class="badge text-bg-${STATUS[p.status][0]}">${STATUS[p.status][1]}</span>
-          <span class="small text-muted">${fmtDate(p.createdAt)}</span>
-          ${p.reason ? `<div class="small text-danger mt-1">Lý do: ${esc(p.reason)}</div>` : ""}
-          <div class="mt-1 d-flex gap-1">
+          <div class="mp-title">${esc(p.title)}</div>
+          <div class="my-1"><span class="st st-${st}">${STATUS[st]}</span> <span class="small text-muted">${fmtDate(p.createdAt)}</span></div>
+          ${p.reason ? `<div class="mp-reason">Lý do: ${esc(p.reason)}</div>` : ""}
+          ${flags}
+          <div class="mt-2 d-flex gap-1">
             <a class="btn btn-outline-primary btn-sm" href="user-post.html?edit=${esc(p.id)}">✏️ Sửa</a>
-            <button class="btn btn-outline-danger btn-sm" data-del="${esc(p.id)}">Xóa</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-del="${esc(p.id)}">Xóa</button>
           </div>
-        </div></div>`).join("") : `<div class="text-muted">Bạn chưa đăng bài nào.</div>`;
+        </div></div>`;
+    }).join("") : `<div class="text-muted">Bạn chưa đăng bài nào.</div>`;
     $$("#mine [data-del]").forEach((b) => b.addEventListener("click", async () => {
       if (!confirm("Xóa bài này?")) return;
       await DB.del("posts", b.dataset.del); notifyChange(); loadMine();
