@@ -1,0 +1,9 @@
+Chép 4 ảnh của nhóm vào thư mục này với đúng tên sau (không dấu):
+
+  bun-cha.jpg            <- bún chả.jpg
+  doi-che.jpg            <- đồi chè.jpg
+  van-mieu.jpg           <- văn miếu.jpg
+  homestay-doi-che.jpg   <- homestay đồi chè.jpg
+
+Sau đó mở trang quản trị > bấm "Đặt lại dữ liệu mẫu" (hoặc mở web bằng trình duyệt chưa dùng) để bài mẫu hiện ảnh thật.
+Ảnh nên nhẹ (dưới 500 KB mỗi ảnh) để trang chạy nhanh.

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tạo bài viết (Quản trị) – Du lịch Việt Nam</title>
+  <link href="vendor/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-role="admin">
+  <header class="site-header"><h1>TẠO BÀI VIẾT</h1><p>Trang dành cho quản trị viên – bài được đăng ngay, không cần duyệt</p></header>
+  <nav id="mainNav" class="navbar navbar-expand-md navbar-dark site-nav"></nav>
+
+  <main>
+
+  <div class="container-fluid px-2">
+    <div class="form-card">
+      <h2 id="formTitle">Thêm bài viết mới</h2>
+      <form id="pf" novalidate>
+
+        <label class="form-label fw-semibold">Ảnh (<span id="imgCount">0</span>/<span id="imgMaxTxt">20</span>) – ảnh đầu tiên là ảnh bìa</label>
+        <input type="file" id="imgInput" class="form-control mb-2" accept="image/png,image/jpeg,image/webp,image/gif" multiple>
+        <div id="imgGrid" class="img-grid mb-3"></div>
+
+        <label class="form-label fw-semibold" for="fTitle">Tiêu đề bài viết <span class="counter small text-muted" id="cTitle"></span></label>
+        <input id="fTitle" class="form-control mb-3" placeholder="Nhập tiêu đề bài viết">
+
+        <label class="form-label fw-semibold" for="fSummary">Tóm tắt <span class="counter small text-muted" id="cSummary"></span></label>
+        <textarea id="fSummary" rows="3" class="form-control mb-3" placeholder="Nhập phần tóm tắt"></textarea>
+
+        <label class="form-label fw-semibold" for="fContent">Nội dung <span class="counter small text-muted" id="cContent"></span></label>
+        <textarea id="fContent" rows="7" class="form-control mb-3" placeholder="Nhập nội dung chi tiết (có thể gõ #hashtag ngay trong bài)"></textarea>
+
+        <label class="form-label fw-semibold" for="fTags">Hashtag <span class="counter small text-muted" id="cTags"></span></label>
+        <input id="fTags" class="form-control mb-3" placeholder="#dalat #homestay (cách nhau bằng dấu cách)">
+
+        <label class="form-label fw-semibold">Địa chỉ</label>
+        <div class="btn-group w-100 mb-2" role="group">
+          <input type="radio" class="btn-check" name="addrMode" id="aNew" value="new" checked>
+          <label class="btn btn-outline-primary btn-sm" for="aNew">Địa chỉ mới (34 tỉnh/thành)</label>
+          <input type="radio" class="btn-check" name="addrMode" id="aOld" value="old">
+          <label class="btn btn-outline-primary btn-sm" for="aOld">Địa chỉ cũ (63 tỉnh/thành)</label>
+        </div>
+        <div class="row g-2 mb-1">
+          <div class="col-12 col-md-6"><select id="fProv" class="form-select"></select></div>
+          <div class="col-12 col-md-6"><input id="fLocal" class="form-control" maxlength="80" list="localList" placeholder="Địa phương (quận/huyện, phường/xã)" autocomplete="off"><datalist id="localList"></datalist></div>
+        </div>
+        <div id="provNote" class="small text-muted mb-3"></div>
+
+        <label class="form-label fw-semibold">Danh mục</label>
+        <div id="catBox" class="mb-3 d-flex flex-wrap gap-3"></div>
+
+        <label class="form-label fw-semibold" for="fPrice">Giá tham khảo (đồng/người hoặc đồng/đêm, có thể bỏ trống)</label>
+        <input id="fPrice" type="number" min="0" step="1000" class="form-control mb-3" placeholder="VD: 450000">
+
+        <div class="form-check mb-3">
+          <input class="form-check-input" type="checkbox" id="fFeatured">
+          <label class="form-check-label" for="fFeatured">🔥 Ghim vào mục Nổi bật</label>
+        </div>
+
+        <div id="scanBox" class="mb-3" aria-live="polite"></div>
+
+        <div class="d-flex flex-wrap gap-2">
+          <button type="button" id="btnScan" class="btn btn-outline-primary">🔍 Kiểm tra trước</button>
+          <button type="submit" id="btnSubmit" class="btn btn-primary">Đăng bài ngay</button>
+          <a id="btnCancelEdit" class="btn btn-light d-none" href="admin.html">Hủy sửa</a>
+          <button type="button" id="btnExport" class="btn btn-outline-secondary">⬇ Tải bản HTML</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-links">
+      <a href="index.html">Trang chủ</a>
+      <a href="contact.html">Liên hệ &amp; Quảng cáo</a>
+      <a href="login.html">Đăng nhập</a>
+    </div>
+    <p class="mb-0">© 2026 – Website Du lịch Việt Nam</p>
+  </footer>
+
+  <script src="vendor/bootstrap.bundle.min.js"></script>
+  <script src="js/core.js"></script>
+  <script src="js/moderation.js"></script>
+  <script src="js/post-form.js"></script>
+</body>
+</html>
