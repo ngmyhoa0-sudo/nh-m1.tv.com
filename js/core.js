@@ -29,6 +29,7 @@ const CATS = {
 
 const PRICES = [
   { k: "all",       label: "Mọi mức giá" },
+  { k: "free",      label: "Miễn phí",               min: 0,       max: 1 },
   { k: "0-200",     label: "Dưới 200.000đ",          min: 0,       max: 200000 },
   { k: "200-500",   label: "200.000đ – 500.000đ",    min: 200000,  max: 500000 },
   { k: "500-1000",  label: "500.000đ – 1.000.000đ",  min: 500000,  max: 1000000 },
@@ -98,7 +99,7 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const fmtDate = (t) => new Date(t).toLocaleString("vi-VN");
-const money = (n) => (n == null || n === "" ? "Chưa rõ" : Number(n).toLocaleString("vi-VN") + "đ");
+const money = (n) => (n == null || n === "" ? "Chưa rõ" : Number(n) === 0 ? "Miễn phí" : Number(n).toLocaleString("vi-VN") + "đ");
 /** Bỏ dấu + chữ thường: "Đà Lạt" -> "da lat" */
 const norm = (s) => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d");
 
@@ -275,12 +276,23 @@ function svgImg(emoji, c1, c2, label) {
   return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
 }
 
+/** Bài đã lưu từ trước khi chuyển HTML vào thư mục html/ còn trỏ ảnh "images/..." -> sửa thành "../images/..." */
+async function fixImagePaths() {
+  const posts = await DB.all("posts");
+  for (const p of posts) {
+    let changed = false;
+    (p.images || []).forEach((im) => { if (im && typeof im.src === "string" && im.src.startsWith("images/")) { im.src = "../" + im.src; changed = true; } });
+    if (changed) await DB.put("posts", p);
+  }
+}
+
 async function seed() {
+  await fixImagePaths();
   const users = await DB.all("users");
   if (!users.some((u) => u.role === "admin")) {
     await DB.put("users", { id: "admin", username: "admin", name: "Quản trị viên", role: "admin", pass: await Auth.hash("admin123"), createdAt: Date.now() });
   }
-  if (localStorage.getItem("tw_seeded2")) return;
+  if (localStorage.getItem("tw_seeded2")) return seedMore();
   const now = Date.now();
   const mk = (i, o) => ({
     id: "seed" + i, authorId: "admin", authorName: "Quản trị viên", role: "admin", status: "approved", reason: "",
@@ -290,23 +302,23 @@ async function seed() {
     mk(1, { title: "Homestay view đồi chè yên tĩnh (bài mẫu)", summary: "Căn nhà gỗ nhỏ giữa đồi chè, sáng ra có sương, tối có bếp lửa.",
       content: "Đây là bài mẫu để xem giao diện. Homestay nằm giữa đồi chè, phòng gỗ ấm cúng, có ban công nhìn ra thung lũng. Buổi sáng có thể đi dạo quanh đồi, buổi tối nướng đồ ngoài sân. Giá chỉ mang tính tham khảo.\n#homestay #doiche",
       provNew: "Lâm Đồng", local: "Phường Xuân Trường", cats: ["homestay"], price: 450000, tags: ["#homestay", "#doiche"], featured: true,
-      images: [{ src: encodeURI("images/homestay đồi chè.jpg"), hash: "01".repeat(32) }] }),
+      images: [{ src: encodeURI("../images/homestay đồi chè.jpg"), hash: "01".repeat(32) }] }),
     mk(2, { title: "Quán bún chả đông khách giờ trưa (bài mẫu)", summary: "Chả nướng thơm, nước chấm vừa miệng, giá sinh viên.",
       content: "Đây là bài mẫu. Quán nằm trong một con hẻm nhỏ, giờ trưa khá đông nên nên đến sớm. Chả nướng than, nước chấm chua ngọt, rau sống tươi. Mỗi suất giá khoảng 60.000đ, giá có thể thay đổi.\n#anuong #bunCha",
       provNew: "Hà Nội", local: "Phường Hoàn Kiếm", cats: ["food"], price: 60000, tags: ["#anuong", "#buncha"],
-      images: [{ src: encodeURI("images/bún chả.jpg"), hash: "10".repeat(32) }] }),
+      images: [{ src: encodeURI("../images/bún chả.jpg"), hash: "10".repeat(32) }] }),
     mk(3, { title: "Dạo Văn Miếu buổi sáng sớm cho đỡ đông (bài mẫu)", summary: "Không gian cổ kính, nhiều cây xanh, hợp đi chụp ảnh và tìm hiểu lịch sử.",
       content: "Đây là bài mẫu. Nên đi vào buổi sáng sớm để tránh đông người và có ánh sáng đẹp để chụp ảnh. Bên trong có nhiều khu vực để tham quan, mỗi khu có bảng giới thiệu. Mang giày thoải mái vì phải đi bộ nhiều.\n#vanhoa #dituch",
       provNew: "Hà Nội", local: "Phường Văn Miếu", cats: ["culture"], price: 30000, tags: ["#vanhoa", "#dituch"],
-      images: [{ src: encodeURI("images/văn miếu.jpg"), hash: "0011".repeat(16) }] }),
+      images: [{ src: encodeURI("../images/văn miếu.jpg"), hash: "0011".repeat(16) }] }),
     mk(5, { title: "Săn mây trên đồi chè xanh mướt lúc bình minh (bài mẫu)", summary: "Đồi chè trải dài, không khí mát lành, hợp đi dạo và chụp ảnh.",
       content: "Đây là bài mẫu. Nên đến từ sáng sớm để thấy sương còn đọng trên lá chè và có ánh nắng đẹp để chụp ảnh. Đường đi giữa các luống chè khá bằng phẳng, mang giày thoải mái và áo khoác mỏng. Vào cổng thường miễn phí, một số điểm có thu phí gửi xe.\n#sanmay #checkin",
       provNew: "Lâm Đồng", local: "Phường Xuân Trường", cats: ["fun"], price: 0, tags: ["#sanmay", "#checkin"],
-      images: [{ src: encodeURI("images/săn mây.jpg"), hash: "0f0f".repeat(16) }] }),
+      images: [{ src: encodeURI("../images/săn mây.jpg"), hash: "0f0f".repeat(16) }] }),
     mk(6, { title: "Dạo quanh đồi chè xanh mướt (bài mẫu)", summary: "Những luống chè uốn lượn, hợp đi dạo, chụp ảnh và uống trà tại chỗ.",
       content: "Đây là bài mẫu. Đồi chè rộng, có đường mòn nhỏ giữa các luống chè nên đi bộ khá dễ. Nên đi vào buổi sáng hoặc chiều muộn cho mát và lên ảnh đẹp. Mang theo nước và mũ nón.\n#doiche #thiennhien",
       provNew: "Lâm Đồng", local: "Phường Xuân Trường", cats: ["fun"], price: 0, tags: ["#doiche", "#thiennhien"],
-      images: [{ src: encodeURI("images/đồi chè.jpg"), hash: "f0f0".repeat(16) }] }),
+      images: [{ src: encodeURI("../images/đồi chè.jpg"), hash: "f0f0".repeat(16) }] }),
     mk(4, { title: "Chợ nổi buổi sớm trên sông, đi thuyền ngắm bình minh (bài mẫu)", summary: "Chờ duyệt: bài mẫu của người dùng để quản trị viên thử bấm duyệt.",
       content: "Đây là bài mẫu đang chờ duyệt. Nên đi thuyền từ sáng sớm để thấy nhiều ghe bán hàng nhất. Có thể ăn sáng ngay trên thuyền, mang theo áo khoác mỏng vì gió sông khá mát.\n#chonoi #saomai",
       provNew: "Cần Thơ", local: "Phường Cái Răng", cats: ["fun", "food"], price: 150000, tags: ["#chonoi", "#saomai"],
@@ -315,6 +327,62 @@ async function seed() {
   ];
   for (const p of samples) await DB.put("posts", p);
   localStorage.setItem("tw_seeded2", "1");
+  await seedMore();
+}
+
+
+/** Bài mẫu bổ sung từ các ảnh có sẵn trong thư mục images/ (nạp 1 lần, không đụng bài cũ) */
+async function seedMore() {
+  if (localStorage.getItem("tw_seeded3")) return;
+  const now = Date.now();
+  const mk = (i, o) => ({
+    id: "seed" + i, authorId: "admin", authorName: "Quản trị viên", role: "admin", status: "approved", reason: "",
+    featured: false, views: 0, fires: [], flags: [], risk: "clean", createdAt: now - i * 3600e3, reviewedAt: now - i * 3600e3, addrMode: "new", provOld: null, ...o,
+  });
+  const more = [
+    mk(7, { title: "Leo Hang Múa ngắm hoàng hôn trên đỉnh núi (bài mẫu)", summary: "Hàng trăm bậc đá dẫn lên đỉnh, nhìn xuống cánh đồng và dòng sông uốn lượn.",
+      content: "Đây là bài mẫu. Hang Múa nổi tiếng với con đường đá dẫn lên đỉnh núi, trên cùng có chùa nhỏ nhìn ra toàn cảnh Tam Cốc. Nên lên vào chiều muộn để ngắm hoàng hôn, mang giày bám tốt và nước uống vì bậc thang khá dốc. Giá vé chỉ mang tính tham khảo.\n#hangmua #ninhbinh",
+      provNew: "Ninh Bình", local: "Phường Hoa Lư", cats: ["fun", "culture"], price: 100000, tags: ["#hangmua", "#ninhbinh"],
+      images: [{ src: encodeURI("../images/Hang Múa NB.jpg"), hash: "7070707070707070707070707070707070707070707070707070707070707070" }] }),
+    mk(8, { title: "Lâu đài kiểu châu Âu giữa đồi chè Tam Đảo (bài mẫu)", summary: "Tòa lâu đài mái nhọn nổi bật trên nền trời, rất hợp chụp ảnh check-in.",
+      content: "Đây là bài mẫu. Tòa lâu đài mang phong cách châu Âu cổ điển, nằm trên đồi cao nên nhìn từ xa rất nổi bật, nhất là lúc chiều tà. Nên đi sớm để tránh đông và hỏi trước giờ mở cửa, giá vé nếu có.\n#tamdao #checkin",
+      provNew: "Phú Thọ", local: "Xã Tam Đảo", cats: ["fun"], price: 0, tags: ["#tamdao", "#checkin"],
+      images: [{ src: encodeURI("../images/Lâu đài Tam Đảo.jpg"), hash: "8080808080808080808080808080808080808080808080808080808080808080" }] }),
+    mk(9, { title: "Mực nướng than hoa ăn kèm muối ớt xanh (bài mẫu)", summary: "Mực tươi nướng trên than, thơm lừng, chấm muối ớt là hết ý.",
+      content: "Đây là bài mẫu. Mực được nướng trên bếp than cho thơm và giữ độ ngọt, thường ăn kèm muối ớt xanh hoặc tương ớt. Nên chọn quán đông khách để mực tươi, hỏi giá trước khi gọi vì mực tính theo cân. Giá chỉ tham khảo.\n#anuong #haisan",
+      provNew: "Khánh Hòa", local: "Phường Nha Trang", cats: ["food"], price: 150000, tags: ["#anuong", "#haisan"],
+      images: [{ src: encodeURI("../images/Mực nướng.jpg"), hash: "9090909090909090909090909090909090909090909090909090909090909090" }] }),
+    mk(10, { title: "Vịt quay da giòn thái lát ăn kèm rau (bài mẫu)", summary: "Da vịt vàng bóng, thịt mềm, thái lát đẹp mắt, hợp đi nhóm.",
+      content: "Đây là bài mẫu. Vịt quay có lớp da giòn, thịt mềm, thường ăn với bánh cuốn hoặc rau sống và nước sốt riêng. Một đĩa đủ cho 2–3 người ăn nhẹ. Giá có thể thay đổi theo quán.\n#anuong #vitquay",
+      provNew: "Hà Nội", local: "Phường Hoàn Kiếm", cats: ["food"], price: 250000, tags: ["#anuong", "#vitquay"],
+      images: [{ src: encodeURI("../images/Vịt Quay Bắc Kinh.jpg"), hash: "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0" }] }),
+    mk(11, { title: "Xôi mặn đủ vị: thịt kho, chả, ruốc, lạp xưởng (bài mẫu)", summary: "Bát xôi nóng ăn sáng, topping đầy đặn, giá bình dân.",
+      content: "Đây là bài mẫu. Xôi mặn được ăn kèm thịt kho, trứng, chả, ruốc và lạp xưởng, thêm chén dưa chuột chua cho đỡ ngán. Quán thường đông vào sáng sớm nên nên đi sớm. Mỗi bát khoảng 35.000đ, giá có thể thay đổi.\n#anuong #xoi",
+      provNew: "Hà Nội", local: "Phường Hoàn Kiếm", cats: ["food"], price: 35000, tags: ["#anuong", "#xoi"],
+      images: [{ src: encodeURI("../images/xôi Bắc.jpg"), hash: "b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0" }, { src: encodeURI("../images/Xôi Bắc 2.jpg"), hash: "b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1" }] }),
+    mk(12, { title: "Chùa Bái Đính và ngọn bảo tháp giữa núi non (bài mẫu)", summary: "Quần thể chùa rộng, bảo tháp cao nổi bật, cảnh đẹp nhất lúc sáng sớm có sương.",
+      content: "Đây là bài mẫu. Quần thể chùa rất rộng nên cần đi bộ khá nhiều hoặc đi xe điện trong khuôn viên. Nên mặc trang phục kín đáo, đi giày thoải mái và đến sớm để tránh đông. Mức phí tham quan và xe điện có thể thay đổi.\n#baidinh #chua",
+      provNew: "Ninh Bình", local: "Xã Gia Viễn", cats: ["culture", "fun"], price: 0, tags: ["#baidinh", "#chua"],
+      images: [{ src: encodeURI("../images/chùa Bái Đính.jpg"), hash: "c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0" }] }),
+    mk(13, { title: "Viếng Lăng Bác: lưu ý giờ mở cửa và trang phục (bài mẫu)", summary: "Công trình trang nghiêm giữa quảng trường Ba Đình, khuôn viên xanh mát.",
+      content: "Đây là bài mẫu. Khi vào viếng cần ăn mặc lịch sự, giữ trật tự và làm theo hướng dẫn của lực lượng bảo vệ. Lăng có thời gian mở cửa nhất định trong tuần nên hãy kiểm tra thông tin chính thức trước khi đi.\n#vanhoa #hanoi",
+      provNew: "Hà Nội", local: "Phường Ba Đình", cats: ["culture"], price: 0, tags: ["#vanhoa", "#hanoi"],
+      images: [{ src: encodeURI("../images/lăng bác.jpg"), hash: "d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0" }] }),
+    mk(14, { title: "Sườn xào chua ngọt đậm đà ăn với cơm nóng (bài mẫu)", summary: "Sườn bóng sốt chua ngọt, thơm mùi hành, rất hao cơm.",
+      content: "Đây là bài mẫu. Sườn được xào với sốt chua ngọt cho đến khi sệt lại và bám đều miếng thịt, rắc thêm rau mùi cho thơm. Hợp ăn cơm nhà hoặc cơm văn phòng. Giá một phần khoảng 80.000đ, chỉ mang tính tham khảo.\n#anuong #suonxao",
+      provNew: "Hà Nội", local: "Phường Hoàn Kiếm", cats: ["food"], price: 80000, tags: ["#anuong", "#suonxao"],
+      images: [{ src: encodeURI("../images/sườn xào chua ngọt.jpg"), hash: "e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0" }] }),
+    mk(15, { title: "Đà Lạt sáng sớm phủ sương mờ nhìn từ trên cao (bài mẫu)", summary: "Thành phố nhỏ ẩn hiện trong sương, mát lạnh và rất yên tĩnh.",
+      content: "Đây là bài mẫu. Buổi sáng sớm Đà Lạt thường có sương mỏng, nhìn từ điểm cao thấy rõ những mái nhà và tháp ăng-ten. Nên mang áo ấm và dậy sớm để đón khung cảnh đẹp nhất.\n#dalat #sanmay",
+      provNew: "Lâm Đồng", local: "Phường Xuân Hương", cats: ["fun"], price: 0, tags: ["#dalat", "#sanmay"],
+      images: [{ src: encodeURI("../images/Đà Lạt.jpg"), hash: "f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0" }] }),
+    mk(16, { title: "Nhà thờ Lớn Hà Nội với kiến trúc Gothic cổ kính (bài mẫu)", summary: "Mặt tiền đá rêu phong, cửa sổ hoa hồng nổi bật, hợp chụp ảnh phố cổ.",
+      content: "Đây là bài mẫu. Nhà thờ có kiến trúc Gothic với hai tháp chuông và cửa sổ kính hoa hồng. Khi vào cần giữ trật tự và ăn mặc lịch sự, vì đây là nơi sinh hoạt tôn giáo. Giờ mở cửa cho khách tham quan có thể thay đổi.\n#vanhoa #nhathoLon",
+      provNew: "Hà Nội", local: "Phường Hoàn Kiếm", cats: ["culture"], price: 0, tags: ["#vanhoa", "#nhathoLon"],
+      images: [{ src: encodeURI("../images/đền thờ.jpg"), hash: "100100100100100100100100100100100100100100100100100100100100100100100100100100100100100100100100" }] }),
+  ];
+  for (const p of more) await DB.put("posts", p);
+  localStorage.setItem("tw_seeded3", "1");
 }
 
 /** Ảnh mẫu chưa được chép vào thư mục images/ thì hiện ảnh thay thế thay vì ảnh vỡ */
